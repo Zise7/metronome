@@ -1,6 +1,6 @@
 /* TEMPO 메트로놈 — 오프라인 서비스 워커
    HTML(문서 이동)은 network-first + 캐시 fallback, 아이콘·매니페스트는 cache-first. */
-var CACHE_NAME = 'tempo-metronome-v1';
+var CACHE_NAME = 'tempo-metronome-v2';
 var ASSETS = [
   './',
   './index.html',

@@ -882,6 +882,8 @@ function loadSettings(){
    Web Audio — 합성 사운드 5종 + 마스터 볼륨 (0~200% · 리미터 보호)
    ============================================================ */
 var audioCtx = null, masterGain = null, masterComp = null, noiseBuf = null;
+var mediaStreamDest = null;        /* 실제 Web Audio 출력을 <audio>로 넘기는 MediaStreamDestination */
+var directOutputConnected = true;  /* masterComp → audioCtx.destination 직결 연결 여부 */
 
 /* 볼륨%(0~200) → 마스터 게인. 100% 이상은 부스트, 소스→masterGain→DynamicsCompressor→출력 */
 function volumeToGain(v){
@@ -906,6 +908,13 @@ function ensureAudio(){
         if (masterComp.release) masterComp.release.value = 0.08;
         masterGain.connect(masterComp);
         masterComp.connect(audioCtx.destination);
+        directOutputConnected = true;
+        if (typeof audioCtx.createMediaStreamDestination === 'function'){
+          try {
+            mediaStreamDest = audioCtx.createMediaStreamDestination();
+            masterComp.connect(mediaStreamDest);
+          } catch (e) { mediaStreamDest = null; }
+        }
       }
       if (audioCtx.state === 'suspended'){
         audioCtx.resume().then(function(){ resolve(audioCtx); }, function(){ resolve(audioCtx); });
@@ -917,6 +926,15 @@ function ensureAudio(){
       resolve(null);
     }
   });
+}
+/* 직결 출력(masterComp → destination) 연결/해제 — 스트림 <audio> 재생 중엔 끊어 이중 출력(볼륨 2배) 방지 */
+function connectDirectOutput(){
+  if (!audioCtx || !masterComp || directOutputConnected) return;
+  try { masterComp.connect(audioCtx.destination); directOutputConnected = true; } catch (e) {}
+}
+function disconnectDirectOutput(){
+  if (!audioCtx || !masterComp || !directOutputConnected) return;
+  try { masterComp.disconnect(audioCtx.destination); directOutputConnected = false; } catch (e) {}
 }
 function setMasterVolume(){
   if (masterGain && audioCtx){
@@ -1264,8 +1282,9 @@ function releaseWakeLock(){
 }
 
 /* ---------- 미디어 세션 (알림창 미디어 컨트롤 · 스와이프로 안 지워지는 재생 알림) ---------- */
-var SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 var mediaBridgeAudio = null;
+var mediaBridgeBoundStream = null;
+var mediaBridgePlayToken = 0;
 var mediaSessionBound = false;
 function hasMediaSession(){
   return ('mediaSession' in navigator) && !!navigator.mediaSession;
@@ -1280,6 +1299,9 @@ function initMediaSession(){
     navigator.mediaSession.setActionHandler('stop', function(){ stopPlayback(); });
   } catch (e) { mediaSessionBound = false; }
 }
+function mediaArtworkUrl(path){
+  try { return new URL(path, window.location.href).href; } catch (e) { return path; }
+}
 function updateMediaMetadata(){
   if (!hasMediaSession()) return;
   var data = {
@@ -1287,8 +1309,8 @@ function updateMediaMetadata(){
     artist: 'TEMPO · ' + state.numerator + '/' + state.denominator,
     album: '오프라인 메트로놈',
     artwork: [
-      { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }
+      { src: mediaArtworkUrl('icon-192.png'), sizes: '192x192', type: 'image/png' },
+      { src: mediaArtworkUrl('icon-512.png'), sizes: '512x512', type: 'image/png' }
     ]
   };
   try {
@@ -1310,32 +1332,83 @@ function ensureMediaBridgeAudio(){
     a.id = 'mediaBridgeAudio';
     a.setAttribute('aria-hidden', 'true');
     a.setAttribute('playsinline', '');
-    a.loop = true;
+    a.playsInline = true;
+    a.muted = false;
+    a.volume = 1.0;
     a.preload = 'auto';
-    a.src = SILENT_WAV_DATA_URI;
     a.style.display = 'none';
     (document.body || document.documentElement).appendChild(a);
     mediaBridgeAudio = a;
   } catch (e) { mediaBridgeAudio = null; }
   return mediaBridgeAudio;
 }
+/* 실제 Web Audio 출력 → mediaStreamDest.stream → <audio>.srcObject */
+function connectMediaBridgeStream(){
+  if (!mediaStreamDest || !mediaStreamDest.stream) return null;
+  if (!ensureMediaBridgeAudio()) return null;
+  if (mediaBridgeBoundStream !== mediaStreamDest.stream){
+    try {
+      mediaBridgeAudio.srcObject = mediaStreamDest.stream;
+      mediaBridgeAudio.muted = false;
+      mediaBridgeAudio.volume = 1.0;
+      mediaBridgeAudio.playsInline = true;
+      mediaBridgeBoundStream = mediaStreamDest.stream;
+    } catch (e) { return null; }
+  } else {
+    try {
+      mediaBridgeAudio.muted = false;
+      mediaBridgeAudio.volume = 1.0;
+      mediaBridgeAudio.playsInline = true;
+    } catch (e) {}
+  }
+  return mediaBridgeAudio;
+}
+function fallbackDirectOutput(){
+  /* 스트림 <audio>를 못 쓸 때: masterComp → destination 직결로 자동 fallback (소리 끊김 방지) */
+  connectDirectOutput();
+  if (mediaBridgeAudio){
+    try { mediaBridgeAudio.pause(); } catch (e) {}
+  }
+}
 function startMediaSession(){
   initMediaSession();
   updateMediaMetadata();
   setMediaPlaybackState('playing');
-  var a = ensureMediaBridgeAudio();
-  if (a){
-    try {
-      var p = a.play();
-      if (p && typeof p.catch === 'function') p.catch(function(){});
-    } catch (e) {}
+  var a = connectMediaBridgeStream();
+  if (!a){
+    /* MediaStreamDestination 미지원 → 기존 직결 출력 유지 */
+    connectDirectOutput();
+    return;
+  }
+  var token = ++mediaBridgePlayToken;
+  try {
+    var p = a.play();
+    if (p && typeof p.then === 'function'){
+      p.then(function(){
+        if (token !== mediaBridgePlayToken || !runtime.playing) return;
+        /* <audio>가 실제 오디오 스트림을 재생 중 → 직결 출력을 끊어 이중 출력(볼륨 2배) 방지 */
+        disconnectDirectOutput();
+      }, function(){
+        if (token !== mediaBridgePlayToken) return;
+        /* play() 거부 → 직결 출력으로 자동 fallback */
+        fallbackDirectOutput();
+      });
+    } else {
+      /* 구형 브라우저: play()가 Promise 없이 즉시 재생 시작 */
+      disconnectDirectOutput();
+    }
+  } catch (e) {
+    fallbackDirectOutput();
   }
 }
 function stopMediaSession(){
+  mediaBridgePlayToken++;
   setMediaPlaybackState('paused');
   if (mediaBridgeAudio){
     try { mediaBridgeAudio.pause(); } catch (e) {}
   }
+  /* 정지 시 직결 출력 복원: 다음 재생 시작 직후 스트림 <audio>가 준비되기 전에도 소리가 바로 나오게 */
+  connectDirectOutput();
 }
 
 /* ============================================================
@@ -2390,6 +2463,8 @@ window.Metronome = {
       hasMasterGain: !!masterGain,
       hasCompressor: !!masterComp,
       compressorType: masterComp ? (masterComp.constructor && masterComp.constructor.name) : '',
+      hasMediaStreamDest: !!mediaStreamDest,
+      directConnected: directOutputConnected,
       gain: masterGain ? masterGain.gain.value : null,
       volume: state.volume,
       volumeGainFormula: volumeToGain(state.volume),
@@ -2431,6 +2506,21 @@ window.Metronome = {
   getActiveBeat: function(){ return runtime.activeBeat; },
   getScheduledLog: function(){ return copies(runtime.scheduledLog); },
   getAudioState: function(){ return audioCtx ? audioCtx.state : 'none'; },
+  getMediaBridgeState: function(){
+    var a = mediaBridgeAudio;
+    return {
+      hasMediaStreamDest: !!mediaStreamDest,
+      hasStream: !!(mediaStreamDest && mediaStreamDest.stream),
+      srcObject: !!(a && a.srcObject),
+      srcAttr: a ? (a.getAttribute('src') || '') : null,
+      muted: a ? a.muted : null,
+      volume: a ? a.volume : null,
+      playsInline: a ? !!a.playsInline : null,
+      paused: a ? a.paused : null,
+      directConnected: directOutputConnected,
+      playbackState: hasMediaSession() ? navigator.mediaSession.playbackState : null
+    };
+  },
   getAudioTime: function(){ return audioCtx ? audioCtx.currentTime : 0; },
   isWakeLockHeld: function(){ return !!wakeLockSentinel; },
   tempoMarkFor: tempoMarkFor,
