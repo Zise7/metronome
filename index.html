@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Language" content="ko">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="description" content="TEMPO — 오프라인에서도 쓰는 고정밀 메트로놈. 박자·세분화·강세, 소리 5종, 자동 가속·갭 클릭·타이머, 프리셋 보관함.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="메트로놈">
+<title>TEMPO · 메트로놈</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<script>try{if(localStorage.getItem('metronome:theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<style>
+/* ===================== 기본 · 테마 변수 ===================== */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+html{-webkit-text-size-adjust:100%;background:var(--page)}
+body{font-family:var(--font);color:var(--fg);background:var(--page);-webkit-tap-highlight-color:transparent;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan-deep);outline-offset:2px}
+input,select{font-family:inherit;color:var(--fg)}
+[hidden]{display:none !important}
+
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Pretendard Variable","Noto Sans CJK KR","Noto Sans KR","맑은 고딕","Malgun Gothic","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --page:#ececee;
+  --app-bg:#dedee0;
+  --topbar:#d6d6d8;
+  --card:#f7f7f8;
+  --card-edge:#cfcfd3;
+  --card-shadow:0 1px 2px rgba(20,20,24,.05), 0 8px 20px -14px rgba(20,20,24,.22);
+  --btn-soft:#e8e8ea;
+  --btn-hover:rgba(0,0,0,.06);
+  --fg:#333336;
+  --fg-soft:#75757c;
+  --fg-mute:#9c9ca3;
+  --line:#dcdcdf;
+  --line-strong:#c9c9ce;
+  --track:#d2d2d6;
+  --input-bg:#ffffff;
+  --cyan:#00f0df;
+  --cyan-deep:#00b3a6;
+  --cyan-soft:rgba(0,240,223,.14);
+  --stage:#0a0a0a;
+  --danger:#d43a44;
+  --seg-bg:#c9f6f1;
+  --seg-fg:#045c55;
+  --backdrop:rgba(10,12,14,.55);
+  --toast-bg:#16181c;
+  --toast-fg:#ffffff;
+  --marker:#333336;
+}
+html[data-theme="dark"]{
+  --page:#0b0c0e;
+  --app-bg:#131417;
+  --topbar:#1b1c20;
+  --card:#202227;
+  --card-edge:#30333a;
+  --card-shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px -16px rgba(0,0,0,.7);
+  --btn-soft:#2b2e34;
+  --btn-hover:rgba(255,255,255,.08);
+  --fg:#eceef0;
+  --fg-soft:#a0a3ab;
+  --fg-mute:#6e727b;
+  --line:#32353c;
+  --line-strong:#40444d;
+  --track:#3a3d45;
+  --input-bg:#17181c;
+  --cyan:#00f0df;
+  --cyan-deep:#00c6b8;
+  --cyan-soft:rgba(0,240,223,.14);
+  --stage:#050505;
+  --danger:#f0646d;
+  --seg-bg:#0d3a36;
+  --seg-fg:#7bf7ec;
+  --backdrop:rgba(0,0,0,.66);
+  --toast-bg:#e9eaec;
+  --toast-fg:#141518;
+  --marker:#eceef0;
+}
+
+/* ===================== 앱 프레임 (모바일 세로 한 화면) ===================== */
+.app{height:100dvh;width:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;background:var(--app-bg);overflow:hidden;position:relative}
+
+/* ---- 상단 바 ---- */
+.topbar{flex:none;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--topbar);border-bottom:3px solid var(--cyan);display:flex;align-items:center;justify-content:center;position:relative;padding-left:6px;padding-right:6px;z-index:5}
+.brand{margin:0;font-size:21px;font-weight:500;letter-spacing:3px;padding-left:3px;color:var(--fg);line-height:1;user-select:none}
+.top-actions{position:absolute;right:4px;top:env(safe-area-inset-top);height:49px;display:flex;align-items:center;gap:0}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--fg);padding:0;flex:none}
+.icon-btn:hover{background:var(--btn-hover)}
+.icon-btn svg{width:22px;height:22px;display:block}
+.install-btn{position:absolute;left:6px;top:calc(env(safe-area-inset-top) + 50%);transform:translateY(-50%);font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--cyan-deep);background:var(--card);color:var(--fg);white-space:nowrap;min-height:30px}
+
+/* ---- 메인 ---- */
+.main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.right-col,.left-col{display:contents}
+
+/* ---- 비트 불빛 패널 ---- */
+.stage{flex:1;min-height:126px;background:var(--stage);position:relative;display:flex;align-items:center;justify-content:center;padding:18px 14px;overflow:hidden}
+.beat-grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:clamp(6px,3.6vw,26px) clamp(6px,3.6vw,26px);width:100%;max-width:540px;align-items:center;justify-items:center;justify-content:center}
+.beat-btn{aspect-ratio:1/1;width:100%;max-width:62px;border-radius:50%;padding:0;background:var(--cyan);position:relative;transition:transform .1s ease,opacity .12s ease,box-shadow .12s ease,background .12s ease;will-change:transform;touch-action:manipulation}
+.beat-btn[data-strength="accent"]{background:var(--cyan);box-shadow:0 0 0 4px rgba(0,240,223,.24)}
+.beat-btn[data-strength="normal"]{background:var(--cyan);box-shadow:none}
+.beat-btn[data-strength="mute"]{background:transparent;box-shadow:inset 0 0 0 2px #238c85}
+.beat-btn:active{filter:brightness(1.15)}
+.beat-btn.static-pulse{animation:beatPop .18s ease-out}
+@keyframes beatPop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+#stage.playing .beat-btn{opacity:.2;transform:scale(.86);box-shadow:none}
+#stage.playing .beat-btn[data-strength="mute"]{box-shadow:inset 0 0 0 2px #1d6f6a}
+#stage.playing .beat-btn.current{opacity:1;transform:scale(1.18);box-shadow:0 0 26px 4px rgba(0,240,223,.55), 0 0 60px 12px rgba(0,240,223,.22)}
+#stage.playing .beat-btn.current[data-strength="accent"]{transform:scale(1.28);box-shadow:0 0 34px 8px rgba(0,240,223,.8), 0 0 80px 20px rgba(0,240,223,.32)}
+#stage.playing .beat-btn.current[data-strength="normal"]{transform:scale(1.18);box-shadow:0 0 24px 4px rgba(0,240,223,.5)}
+#stage.playing .beat-btn.current[data-strength="mute"]{background:transparent;box-shadow:inset 0 0 0 2px #34d6c8, 0 0 22px 2px rgba(0,240,223,.25);transform:scale(1.1)}
+#stage.gap-muted .beat-btn.current{opacity:.75}
+.gap-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--cyan);background:rgba(0,240,223,.1);border:1px solid rgba(0,240,223,.38);padding:5px 12px;border-radius:999px;opacity:0;transition:opacity .15s;white-space:nowrap;pointer-events:none}
+.gap-badge.show{opacity:1}
+
+/* ---- 얇은 상태 카드 바 ---- */
+.status-bar{flex:none;margin:8px 8px 0;height:62px;background:var(--card);border:1px solid var(--card-edge);border-radius:16px;display:flex;align-items:stretch;overflow:hidden;box-shadow:var(--card-shadow)}
+.status-cell{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 6px;border-radius:0}
+.status-cell:hover{background:var(--btn-hover)}
+.status-label{font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--fg-soft);line-height:1.2}
+.status-value{font-size:18px;font-weight:500;color:var(--fg);line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.status-value.small{font-size:14px}
+.status-cell.active .status-value{color:var(--cyan-deep)}
+.status-sep{width:1px;background:var(--line);margin:11px 0;flex:none}
+.status-reset{width:54px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--fg);border-radius:0}
+.status-reset:hover{background:var(--btn-hover)}
+.status-reset svg{width:23px;height:23px;display:block}
+.status-reset.spin svg{animation:resetSpin .35s ease}
+@keyframes resetSpin{from{transform:rotate(-180deg)}to{transform:rotate(0)}}
+
+/* ---- 메인 BPM 카드 ---- */
+.bpm-card{flex:none;margin:8px 8px 0;background:var(--card);border:1px solid var(--card-edge);border-radius:20px;padding:8px 10px 4px;box-shadow:var(--card-shadow);position:relative;z-index:2}
+.bpm-row{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;align-items:center;gap:2px}
+.step-btn{width:50px;height:50px;border-radius:50%;background:var(--btn-soft);color:var(--fg);font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;touch-action:manipulation}
+.step-btn:hover{background:var(--line)}
+.step-btn:active{transform:scale(.95)}
+.bpm-center{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0}
+.note-eq{font-size:clamp(18px,5vw,24px);color:var(--fg);font-weight:500;white-space:nowrap;flex:none}
+.bpm-input{font-size:clamp(46px,15.5vw,66px);line-height:1;font-weight:400;width:3.05ch;text-align:center;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0;margin:0;height:1.12em;color:var(--fg);font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;min-width:0}
+.bpm-input::-webkit-outer-spin-button,.bpm-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bpm-input:focus{border-bottom-color:var(--cyan-deep);outline:none}
+.bpm-unit{font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--fg-soft);flex:none}
+.bpm-slider-wrap{padding:0 6px;margin-top:2px}
+input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;margin:0;touch-action:pan-y}
+input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--cyan-deep) 0 var(--pct,0%),var(--track) var(--pct,0%) 100%)}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--cyan-deep);border:2px solid var(--card);margin-top:-7px;box-shadow:0 1px 4px rgba(0,0,0,.28)}
+input[type="range"]::-moz-range-track{height:4px;border-radius:3px;background:var(--track)}
+input[type="range"]::-moz-range-progress{height:4px;border-radius:3px;background:var(--cyan-deep)}
+input[type="range"]::-moz-range-thumb{width:16px;height:16px;border:2px solid var(--card);border-radius:50%;background:var(--cyan-deep)}
+.bpm-fine{display:flex;justify-content:center;gap:6px;margin-top:0}
+.fine-btn{font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;color:var(--fg-soft);line-height:1.4;min-height:24px;touch-action:manipulation}
+.fine-btn:hover{background:var(--btn-hover);color:var(--fg)}
+.fine-btn:active{transform:scale(.95)}
+.bpm-divider{height:1px;background:var(--line);margin:6px 4px 0}
+.bpm-foot{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 2px 10px;min-height:54px}
+.tempo-mark{font-style:italic;font-size:18px;font-weight:500;color:var(--fg);letter-spacing:.3px}
+.tap-btn{font-size:23px;font-weight:600;letter-spacing:2px;color:var(--fg);padding:8px 12px;min-height:44px;min-width:64px;border-radius:12px;touch-action:manipulation}
+.tap-btn:hover{background:var(--btn-hover)}
+.tap-btn:active,.tap-btn.pulse{transform:scale(.94);color:var(--cyan-deep)}
+.tap-btn.pulse{animation:tapPulse .16s ease}
+@keyframes tapPulse{0%{transform:scale(.92)}100%{transform:scale(1)}}
+
+/* ---- 맨 하단 엄지 바 ---- */
+.thumbbar{flex:none;height:calc(90px + env(safe-area-inset-bottom));padding:0 10px env(safe-area-inset-bottom);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;z-index:3}
+.th-btn{background:transparent;font-size:26px;font-weight:500;color:var(--fg);padding:8px 14px;min-height:48px;min-width:58px;border-radius:14px;letter-spacing:.5px;line-height:1;touch-action:manipulation}
+.th-btn:hover{background:var(--btn-hover)}
+#btnMeter{justify-self:start}
+#btnSubdiv{justify-self:end;font-size:28px}
+#btnSubdiv.is-shuffle{font-size:17px;font-weight:700}
+.play-btn{width:104px;height:104px;border-radius:50%;border:2px solid var(--card-edge);background:var(--card);color:var(--fg);font-size:38px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px -6px rgba(0,0,0,.28), inset 0 -2px 0 rgba(0,0,0,.05);transform:translateY(-26px);padding:0 0 0 5px;touch-action:manipulation;transition:background .15s,color .15s,border-color .15s,transform .08s}
+.play-btn[data-state="playing"]{background:var(--cyan);border-color:var(--cyan-deep);color:#04211f;padding:0}
+.play-btn:hover{filter:brightness(1.03)}
+.play-btn:active{transform:translateY(-26px) scale(.96)}
+
+/* ---- 데스크톱 인라인 프리셋 (모바일 숨김) ---- */
+.side-presets{display:none}
+
+/* ===================== 시트 · 모달 ===================== */
+.sheet-wrap{position:fixed;inset:0;background:var(--backdrop);display:none;align-items:flex-end;justify-content:center;z-index:80;padding:0}
+.sheet-wrap.open{display:flex}
+.sheet{width:100%;max-width:540px;max-height:88dvh;background:var(--card);color:var(--fg);border-radius:24px 24px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;box-shadow:0 -12px 40px rgba(0,0,0,.35);animation:sheetUp .2s ease-out}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:.65}to{transform:none;opacity:1}}
+.sheet-handle{width:40px;height:4px;border-radius:2px;background:var(--line-strong);margin:2px auto 10px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sheet-head h2{font-size:16px;font-weight:800;margin:0;letter-spacing:.3px}
+.sheet-close{width:36px;height:36px;border-radius:50%;background:var(--btn-soft);color:var(--fg);font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.sheet-close:hover{background:var(--line)}
+.sheet-note{font-size:11.5px;color:var(--fg-soft);line-height:1.55;margin:8px 2px 12px}
+.sheet-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+
+.primary-btn{background:var(--cyan-deep);color:#03211e;font-weight:800;font-size:13.5px;padding:11px 16px;border-radius:12px;min-height:44px}
+.primary-btn:hover{filter:brightness(1.05)}
+.ghost-btn{background:var(--btn-soft);color:var(--fg);font-weight:700;font-size:13px;padding:10px 14px;border-radius:12px;min-height:44px}
+.ghost-btn:hover{background:var(--line)}
+.danger-btn{background:var(--danger);color:#fff;font-weight:800;font-size:13.5px;padding:11px 16px;border-radius:12px;min-height:44px}
+
+/* 소리 · 볼륨 */
+.sound-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sound-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line-strong);background:transparent;min-height:52px}
+.sound-opt .so-name{font-size:13.5px;font-weight:800}
+.sound-opt .so-desc{font-size:11px;color:var(--fg-soft)}
+.sound-opt[aria-checked="true"]{border-color:var(--cyan-deep);background:var(--cyan-soft);box-shadow:inset 0 0 0 1px var(--cyan-deep)}
+.sound-opt[aria-checked="true"] .so-name{color:var(--cyan-deep)}
+.vol-row{display:flex;align-items:center;gap:10px;margin:14px 2px 6px}
+.vol-row label{font-size:12px;font-weight:800;color:var(--fg-soft);width:34px;flex:none}
+.vol-row input[type="range"]{flex:1}
+.vol-row span{font-size:13px;font-weight:700;width:44px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+
+/* 설정 · 테마 */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.set-row:last-of-type{border-bottom:0}
+.set-label{font-size:13.5px;font-weight:700}
+.set-sub{font-size:11.5px;color:var(--fg-soft);line-height:1.5;margin-top:2px}
+.seg{display:inline-flex;background:var(--btn-soft);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{padding:7px 11px;border-radius:9px;font-size:12px;font-weight:700;color:var(--fg-soft);min-height:34px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--seg-bg);color:var(--seg-fg)}
+.kbd-list{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px;color:var(--fg-soft);margin:10px 2px 4px;align-items:center}
+kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);background:var(--btn-soft);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:2px 6px;white-space:nowrap}
+
+/* 연습 트레이너 (AUTOMATOR) */
+.trainer-block{border:1px solid var(--line-strong);border-radius:16px;padding:12px 12px 10px;margin-bottom:10px;background:var(--card)}
+.tb-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tb-title{font-size:14px;font-weight:800}
+.tb-sub{font-size:11.5px;color:var(--fg-soft);margin-top:2px;line-height:1.4}
+.tb-fields{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}
+.tb-fields label{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--fg-soft);font-weight:600}
+.num-input{width:62px;text-align:center;font-size:14px;font-weight:800;padding:8px 6px;border-radius:10px;border:1px solid var(--line-strong);background:var(--input-bg);min-height:40px;appearance:textfield;-moz-appearance:textfield}
+.num-input::-webkit-outer-spin-button,.num-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num-input:focus{border-color:var(--cyan-deep);outline:none}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--track);position:relative;flex:none;transition:background .15s;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch[aria-checked="true"]{background:var(--cyan-deep)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+
+/* 트래커 */
+.tracker-now{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 10px}
+.tr-label{font-size:12px;font-weight:800;color:var(--fg-soft);letter-spacing:.5px}
+.tr-big{font-size:34px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--fg)}
+.tr-big .tr-unit{font-size:14px;font-weight:700;color:var(--fg-soft);margin-left:4px}
+.tracker-status{font-size:12px;color:var(--fg-soft);background:var(--app-bg);border-radius:10px;padding:9px 11px;line-height:1.5}
+.tracker-status:empty{display:none}
+
+/* 박자 · 세분화 선택 */
+.meter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.meter-opt{padding:12px 4px;border-radius:13px;border:1px solid var(--line-strong);font-size:16px;font-weight:700;color:var(--fg);min-height:48px;font-variant-numeric:tabular-nums}
+.meter-opt[aria-pressed="true"]{border-color:var(--cyan-deep);background:var(--cyan-soft);color:var(--cyan-deep);box-shadow:inset 0 0 0 1px var(--cyan-deep)}
+.custom-meter{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--fg-soft);margin-bottom:8px}
+.custom-meter select{padding:8px 8px;border-radius:10px;border:1px solid var(--line-strong);background:var(--input-bg);min-height:40px;font-weight:700}
+.custom-meter .primary-btn{margin-left:auto;padding:9px 14px;min-height:40px}
+.subdiv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.subdiv-opt{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;border:1px solid var(--line-strong);text-align:left;min-height:54px;font-size:14px;font-weight:700;color:var(--fg)}
+.subdiv-opt .sd-glyph{font-size:24px;width:34px;text-align:center;flex:none;line-height:1}
+.subdiv-opt .sd-glyph.sd-shuffle{font-size:14px;font-weight:800}
+.subdiv-opt[aria-pressed="true"]{border-color:var(--cyan-deep);background:var(--cyan-soft);color:var(--cyan-deep);box-shadow:inset 0 0 0 1px var(--cyan-deep)}
+
+/* 프리셋 */
+.preset-form{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.text-input{width:100%;font-size:13.5px;padding:10px 12px;border-radius:11px;border:1px solid var(--line-strong);background:var(--input-bg);min-height:42px}
+.text-input:focus{border-color:var(--cyan-deep);outline:none}
+.edit-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;background:var(--cyan-soft);color:var(--cyan-deep);border-radius:10px;padding:7px 10px;font-weight:700}
+.edit-banner button{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--card);color:var(--fg);min-height:26px}
+.preset-search{margin-bottom:8px}
+.preset-list{display:flex;flex-direction:column;gap:8px}
+.preset-empty{font-size:12.5px;color:var(--fg-soft);text-align:center;padding:20px 8px;line-height:1.6}
+.preset-item{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line-strong);border-radius:14px;padding:10px 11px;background:var(--card)}
+.preset-item.loaded{border-color:var(--cyan-deep)}
+.pi-main{flex:1;min-width:0}
+.pi-title{font-size:14px;font-weight:800;line-height:1.35;word-break:break-word}
+.pi-memo{font-size:12px;color:var(--fg-soft);margin-top:2px;line-height:1.4;word-break:break-word}
+.pi-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pi-chip{font-size:10.5px;font-weight:600;color:var(--fg-soft);background:var(--app-bg);border:1px solid var(--line);border-radius:999px;padding:2px 7px;line-height:1.45;white-space:nowrap}
+.pi-actions{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:none}
+.pi-btn{font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;background:var(--btn-soft);color:var(--fg);min-height:30px;white-space:nowrap}
+.pi-btn:hover{background:var(--line)}
+.pi-load{background:var(--cyan-deep);color:#03211e}
+.pi-load:hover{background:var(--cyan-deep);filter:brightness(1.06)}
+.pi-del{color:var(--danger)}
+.preset-item.compact{align-items:center;padding:8px 10px}
+.preset-item.compact .pi-actions{flex-direction:row}
+
+/* 데스크톱 인라인 프리셋 카드 내용 */
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.side-title{font-size:11px;font-weight:800;letter-spacing:1.6px;color:var(--fg-soft)}
+.side-actions{display:flex;gap:6px}
+.side-actions button{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:9px;background:var(--btn-soft);color:var(--fg);min-height:32px}
+.side-actions button:hover{background:var(--line)}
+.side-presets .preset-inline-list{overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:7px}
+
+/* 확인 모달 */
+.confirm-wrap{position:fixed;inset:0;background:var(--backdrop);display:none;align-items:center;justify-content:center;z-index:95;padding:18px}
+.confirm-wrap.open{display:flex}
+.confirm-box{background:var(--card);color:var(--fg);border-radius:18px;padding:18px 18px 14px;width:min(360px,100%);box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.confirm-title{font-weight:800;font-size:15.5px;margin-bottom:6px}
+.confirm-msg{font-size:13px;color:var(--fg-soft);line-height:1.55;white-space:pre-line;margin-bottom:14px;word-break:break-word}
+.confirm-btns{display:flex;justify-content:flex-end;gap:8px}
+.confirm-btns button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:10px;min-height:40px}
+#confirmCancel{background:var(--btn-soft);color:var(--fg)}
+#confirmOk{background:var(--danger);color:#fff}
+
+/* 토스트 */
+#toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);background:var(--toast-bg);color:var(--toast-fg);font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .18s, transform .18s;z-index:99;max-width:calc(100vw - 30px);text-align:center;white-space:pre-line}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===================== PC 와이드 레이아웃 (≥900px) ===================== */
+@media (min-width:900px){
+  body{overflow-y:auto;overflow-x:hidden}
+  .app{max-width:1200px;height:auto;min-height:100dvh;margin:0 auto;padding:16px 22px 18px;background:transparent;overflow:visible;gap:12px}
+  .topbar{height:54px;border-radius:16px;border-bottom:3px solid var(--cyan);justify-content:flex-start;padding:0 18px;gap:12px}
+  .brand{font-size:23px;letter-spacing:4px}
+  .top-actions{right:12px;height:51px}
+  .icon-btn{width:40px;height:40px}
+  .install-btn{position:static;transform:none;margin-left:auto;margin-right:52px;min-height:32px}
+  .main{flex:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"stage stage" "left right";gap:14px 18px;align-items:stretch;overflow:visible}
+  .left-col{grid-area:left;display:flex;flex-direction:column;gap:12px;min-width:0}
+  .right-col{grid-area:right;display:flex;flex-direction:column;gap:12px;min-width:0;height:0;min-height:100%;overflow:hidden}
+  .stage{grid-area:stage;height:clamp(190px,28vh,270px);border-radius:20px;padding:20px 40px;flex:none;min-height:0}
+  .beat-grid{max-width:1000px;gap:clamp(22px,4vw,64px)}
+  .beat-btn{max-width:88px}
+  .gap-badge{top:16px;font-size:13px}
+  .status-bar{grid-area:auto;margin:0;height:74px;border-radius:18px;flex:none}
+  .status-label{font-size:11px;letter-spacing:1.8px}
+  .status-value{font-size:22px}
+  .status-value.small{font-size:17px}
+  .status-reset{width:64px}
+  .status-reset svg{width:26px;height:26px}
+  .bpm-card{grid-area:auto;margin:0;border-radius:22px;padding:12px 20px 8px;flex:none}
+  .bpm-row{grid-template-columns:72px minmax(0,1fr) 72px;gap:8px}
+  .step-btn{width:66px;height:66px;font-size:40px;padding-bottom:4px}
+  .bpm-center{gap:12px}
+  .note-eq{font-size:34px}
+  .bpm-input{font-size:98px;width:3.05ch}
+  .bpm-unit{font-size:14px;letter-spacing:1.6px}
+  .bpm-slider-wrap{padding:0 10px;margin-top:4px}
+  .bpm-fine{gap:8px;margin-top:2px}
+  .fine-btn{font-size:12.5px;padding:4px 15px;min-height:28px}
+  .bpm-divider{margin:8px 6px 0}
+  .bpm-foot{min-height:66px;padding:4px 10px 4px 16px}
+  .tempo-mark{font-size:25px}
+  .tap-btn{font-size:31px;letter-spacing:3px;min-width:96px;min-height:52px;padding:8px 18px}
+  .thumbbar{grid-area:auto;height:108px;padding:0 20px;margin:0;background:var(--card);border:1px solid var(--card-edge);border-radius:22px;box-shadow:var(--card-shadow);flex:none}
+  .th-btn{font-size:32px;min-width:72px;padding:10px 18px}
+  .th-btn:hover{background:var(--btn-hover)}
+  #btnSubdiv{font-size:34px}
+  #btnSubdiv.is-shuffle{font-size:20px}
+  .play-btn{width:86px;height:86px;font-size:31px;transform:none;padding:0 0 0 4px}
+  .play-btn:active{transform:scale(.96)}
+  .side-presets{display:flex;grid-area:auto;flex:1;flex-direction:column;background:var(--card);border:1px solid var(--card-edge);border-radius:22px;padding:14px 16px;box-shadow:var(--card-shadow);min-height:0;overflow:hidden}
+  .sheet-wrap{align-items:center;padding:24px}
+  .sheet{max-width:500px;border-radius:24px;max-height:86dvh;animation:popIn .16s ease-out}
+  .sheet-handle{display:none}
+  .meter-grid{grid-template-columns:repeat(7,1fr)}
+  #toast{bottom:30px}
+}
+@keyframes popIn{from{transform:scale(.96);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===== 상단 바 ===== -->
+  <header class="topbar">
+    <button id="btnInstall" class="install-btn" type="button" hidden>앱 설치</button>
+    <h1 class="brand" aria-label="TEMPO 메트로놈">TEMPO</h1>
+    <div class="top-actions">
+      <button id="btnSound" class="icon-btn" type="button" aria-label="소리 · 볼륨 설정" title="소리 · 볼륨">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </button>
+      <button id="btnPresets" class="icon-btn" type="button" aria-label="프리셋 보관함" title="프리셋 보관함">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+      </button>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="설정 · 테마" title="설정 · 테마">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ===== 검정 비트 불빛 패널 ===== -->
+    <section class="stage" id="stage" aria-label="박자 표시">
+      <div class="beat-grid" id="beatGrid" role="group" aria-label="박 강세 (누를 때마다 강세 → 약세 → 무음)"></div>
+      <div class="gap-badge" id="gapBadge" aria-live="polite"></div>
+    </section>
+
+    <div class="right-col">
+      <!-- ===== AUTOMATOR / TRACKER / 리셋 ===== -->
+      <section class="status-bar" aria-label="자동화 · 트래커">
+        <button id="automatorCell" class="status-cell" type="button" aria-label="AUTOMATOR — 자동 가속 · 갭 클릭 설정" title="AUTOMATOR — 자동 가속 · 마디 무음">
+          <span class="status-label">AUTOMATOR</span>
+          <span class="status-value" id="automatorValue">-/-</span>
+        </button>
+        <div class="status-sep" aria-hidden="true"></div>
+        <button id="trackerCell" class="status-cell" type="button" aria-label="TRACKER — 마디 · 타이머" title="TRACKER — 현재 마디 · 타이머">
+          <span class="status-label">TRACKER</span>
+          <span class="status-value" id="trackerValue">- -</span>
+        </button>
+        <div class="status-sep" aria-hidden="true"></div>
+        <button id="btnReset" class="status-reset" type="button" aria-label="리셋" title="정지하고 마디 · 타이머 · 트레이너 진행 리셋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v5h5"/></svg>
+        </button>
+      </section>
+
+      <!-- ===== 데스크톱 전용 인라인 프리셋 ===== -->
+      <aside class="side-presets" aria-label="프리셋 보관함">
+        <div class="side-head">
+          <span class="side-title">PRESETS · 프리셋 보관함</span>
+          <div class="side-actions">
+            <button id="btnSideManage" type="button" title="프리셋 관리 (수정 · 삭제 · 검색)">관리</button>
+            <button id="btnSideSave" type="button" title="지금 설정을 프리셋으로 저장">＋ 저장</button>
+          </div>
+        </div>
+        <div class="preset-inline-list" id="presetListInline"></div>
+      </aside>
+    </div>
+
+    <div class="left-col">
+      <!-- ===== 메인 BPM 카드 ===== -->
+      <section class="bpm-card" aria-label="템포 설정">
+        <div class="bpm-row">
+          <button id="btnBpmDown" class="step-btn" type="button" aria-label="BPM 1 빼기" title="BPM −1">−</button>
+          <div class="bpm-center">
+            <span class="note-eq" aria-hidden="true">♩ =</span>
+            <input id="bpmInput" class="bpm-input" type="number" inputmode="numeric" min="30" max="300" step="1" value="90" aria-label="BPM (분당 박 수)">
+            <span class="bpm-unit">BPM</span>
+          </div>
+          <button id="btnBpmUp" class="step-btn" type="button" aria-label="BPM 1 더하기" title="BPM +1">+</button>
+        </div>
+        <div class="bpm-slider-wrap">
+          <input id="bpmSlider" type="range" min="30" max="300" step="1" value="90" aria-label="BPM 슬라이더">
+        </div>
+        <div class="bpm-fine">
+          <button class="fine-btn" type="button" data-delta="-5" aria-label="BPM 5 빼기">−5</button>
+          <button class="fine-btn" type="button" data-delta="-1" aria-label="BPM 1 빼기">−1</button>
+          <button class="fine-btn" type="button" data-delta="1" aria-label="BPM 1 더하기">+1</button>
+          <button class="fine-btn" type="button" data-delta="5" aria-label="BPM 5 더하기">+5</button>
+        </div>
+        <div class="bpm-divider" aria-hidden="true"></div>
+        <div class="bpm-foot">
+          <span class="tempo-mark" id="tempoMark">Moderato</span>
+          <button id="btnTap" class="tap-btn" type="button" aria-label="탭 템포" title="두드려서 BPM 맞추기 (T)">TAP</button>
+        </div>
+      </section>
+
+      <!-- ===== 맨 하단 엄지 바 ===== -->
+      <footer class="thumbbar">
+        <button id="btnMeter" class="th-btn" type="button" aria-label="박자 선택" title="박자 선택">4/4</button>
+        <button id="btnPlay" class="play-btn" type="button" data-state="idle" aria-label="재생" aria-pressed="false" title="재생 / 정지 (Space)">▶</button>
+        <button id="btnSubdiv" class="th-btn" type="button" aria-label="세분화 선택" title="세분화 선택">♩</button>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 소리 · 볼륨 시트 ===== -->
+<div id="soundSheet" class="sheet-wrap" data-sheet="sound" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="soundSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="soundSheetTitle">소리 · 볼륨</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="sound-options" id="soundOptions" role="radiogroup" aria-label="메트로놈 소리"></div>
+    <div class="vol-row">
+      <label for="volumeSlider">볼륨</label>
+      <input id="volumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="볼륨">
+      <span id="volumeValue">80%</span>
+    </div>
+    <div class="sheet-btns"><button id="btnSoundTest" class="ghost-btn" type="button">미리 듣기</button><button class="primary-btn" type="button" data-close>완료</button></div>
+  </div>
+</div>
+
+<!-- ===== 프리셋 보관함 시트 ===== -->
+<div id="presetsSheet" class="sheet-wrap" data-sheet="presets" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="presetSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="presetSheetTitle">프리셋 보관함</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="preset-form">
+      <div id="presetEditBanner" class="edit-banner" hidden><span>수정 중: <b id="presetEditName"></b> (제목·메모)</span><button id="btnPresetEditCancel" type="button">취소</button></div>
+      <input id="presetTitle" class="text-input" type="text" maxlength="60" placeholder="곡 제목 / 연습 이름" aria-label="프리셋 제목" autocomplete="off">
+      <input id="presetMemo" class="text-input" type="text" maxlength="120" placeholder="메모 (선택)" aria-label="프리셋 메모" autocomplete="off">
+      <button id="btnPresetSave" class="primary-btn" type="button">현재 설정 저장</button>
+    </div>
+    <div class="preset-search"><input id="presetSearch" class="text-input" type="search" placeholder="프리셋 검색 (제목 · 메모)" aria-label="프리셋 검색" autocomplete="off"></div>
+    <div class="preset-list" id="presetList"></div>
+  </div>
+</div>
+
+<!-- ===== 설정 · 테마 시트 ===== -->
+<div id="settingsSheet" class="sheet-wrap" data-sheet="settings" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="settingsSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="settingsSheetTitle">설정</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="set-row">
+      <div><div class="set-label">테마</div><div class="set-sub">눈이 편한 라이트 / 모던 다크</div></div>
+      <div class="seg" role="group" aria-label="테마 선택">
+        <button id="themeLight" type="button" data-theme-choice="light" aria-pressed="true">라이트</button>
+        <button id="themeDark" type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
+      </div>
+    </div>
+    <div class="set-row" style="display:block">
+      <div class="set-label">키보드 단축키</div>
+      <div class="kbd-list">
+        <kbd>Space</kbd><span>재생 / 정지</span>
+        <kbd>↑ / ↓</kbd><span>BPM ±1</span>
+        <kbd>Shift + ↑ / ↓</kbd><span>BPM ±5</span>
+        <kbd>T</kbd><span>Tap Tempo</span>
+        <kbd>Esc</kbd><span>열린 창 닫기</span>
+      </div>
+    </div>
+    <div class="set-row" style="display:block">
+      <div class="set-label">저장 · 오프라인</div>
+      <div class="set-sub">모든 설정과 프리셋은 이 기기의 브라우저(localStorage)에만 저장돼요. 바꾸는 즉시 기억하고, 다음에 열 때 마지막 설정 그대로 시작해요. 인터넷 없이도 앱처럼 쓸 수 있어요.</div>
+    </div>
+    <div class="sheet-btns"><button class="primary-btn" type="button" data-close>완료</button></div>
+  </div>
+</div>
+
+<!-- ===== AUTOMATOR 시트 ===== -->
+<div id="automatorSheet" class="sheet-wrap" data-sheet="automator" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="automatorSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="automatorSheetTitle">AUTOMATOR · 연습 트레이너</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="trainer-block">
+      <div class="tb-head">
+        <div><div class="tb-title">자동 가속</div><div class="tb-sub">N마디마다 BPM을 올려요</div></div>
+        <button id="speedToggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="자동 가속 켜기"></button>
+      </div>
+      <div class="tb-fields">
+        <label><input id="speedEvery" class="num-input" type="number" min="1" max="64" value="4" aria-label="가속 주기 (마디)">마디마다</label>
+        <label>+<input id="speedAdd" class="num-input" type="number" min="1" max="50" value="5" aria-label="가속 폭 (BPM)">BPM</label>
+        <label>목표 <input id="speedTarget" class="num-input" type="number" min="30" max="300" value="120" aria-label="목표 BPM">BPM</label>
+        <div class="seg" role="group" aria-label="목표 도달 시">
+          <button id="speedReachHold" type="button" data-reach="hold" aria-pressed="true">유지</button>
+          <button id="speedReachStop" type="button" data-reach="stop" aria-pressed="false">정지</button>
+        </div>
+      </div>
+    </div>
+    <div class="trainer-block">
+      <div class="tb-head">
+        <div><div class="tb-title">마디 무음 (갭 클릭)</div><div class="tb-sub">N마디 울리고 M마디 쉬어요 — 내부 박자감 훈련</div></div>
+        <button id="gapToggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="마디 무음 켜기"></button>
+      </div>
+      <div class="tb-fields">
+        <label>울림 <input id="gapOn" class="num-input" type="number" min="1" max="16" value="4" aria-label="울림 마디 수">마디</label>
+        <label>무음 <input id="gapOff" class="num-input" type="number" min="1" max="16" value="1" aria-label="무음 마디 수">마디</label>
+      </div>
+    </div>
+    <div class="sheet-note">설정은 재생 중에도 다음 마디부터 바로 적용돼요. 무음 마디에서도 화면의 카운트다운으로 박자를 셀 수 있어요.</div>
+    <div class="sheet-btns"><button class="primary-btn" type="button" data-close>완료</button></div>
+  </div>
+</div>
+
+<!-- ===== TRACKER 시트 ===== -->
+<div id="trackerSheet" class="sheet-wrap" data-sheet="tracker" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="trackerSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="trackerSheetTitle">TRACKER · 마디 · 타이머</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="tracker-now">
+      <span class="tr-label">현재 마디</span>
+      <span class="tr-big"><span id="trackerBar">0</span><span class="tr-unit">마디</span></span>
+    </div>
+    <div class="trainer-block">
+      <div class="tb-head">
+        <div><div class="tb-title">타이머</div><div class="tb-sub">정해진 시간·마디가 지나면 자동으로 정지해요</div></div>
+      </div>
+      <div class="tb-fields">
+        <div class="seg" role="group" aria-label="타이머 방식">
+          <button type="button" data-timer-mode="off" aria-pressed="true">OFF</button>
+          <button type="button" data-timer-mode="minutes" aria-pressed="false">N분 후 정지</button>
+          <button type="button" data-timer-mode="bars" aria-pressed="false">N마디 후 정지</button>
+        </div>
+      </div>
+      <div class="tb-fields" id="timerMinutesRow" hidden>
+        <label><input id="timerMinutes" class="num-input" type="number" min="1" max="180" value="5" aria-label="타이머 분">분 후 자동 정지</label>
+      </div>
+      <div class="tb-fields" id="timerBarsRow" hidden>
+        <label><input id="timerBars" class="num-input" type="number" min="1" max="999" value="16" aria-label="타이머 마디 수">마디 후 자동 정지</label>
+      </div>
+    </div>
+    <div class="tracker-status" id="trackerStatus"></div>
+    <div class="sheet-btns"><button id="btnTrackerReset" class="ghost-btn" type="button">마디 카운터 리셋</button><button class="primary-btn" type="button" data-close>완료</button></div>
+  </div>
+</div>
+
+<!-- ===== 박자 선택 시트 ===== -->
+<div id="meterSheet" class="sheet-wrap" data-sheet="meter" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="meterSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="meterSheetTitle">박자</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="meter-grid" id="meterGrid" role="group" aria-label="박자 선택">
+      <button class="meter-opt" type="button" data-meter="2/4" aria-pressed="false">2/4</button>
+      <button class="meter-opt" type="button" data-meter="3/4" aria-pressed="false">3/4</button>
+      <button class="meter-opt" type="button" data-meter="4/4" aria-pressed="true">4/4</button>
+      <button class="meter-opt" type="button" data-meter="5/4" aria-pressed="false">5/4</button>
+      <button class="meter-opt" type="button" data-meter="6/8" aria-pressed="false">6/8</button>
+      <button class="meter-opt" type="button" data-meter="7/8" aria-pressed="false">7/8</button>
+      <button class="meter-opt" type="button" data-meter="12/8" aria-pressed="false">12/8</button>
+    </div>
+    <div class="custom-meter">
+      <span>직접 설정</span>
+      <input id="meterNum" class="num-input" type="number" min="1" max="16" value="4" aria-label="박자 분자 (박 수)">
+      <span>/</span>
+      <select id="meterDen" aria-label="박자 분모">
+        <option value="2">2</option>
+        <option value="4" selected>4</option>
+        <option value="8">8</option>
+        <option value="16">16</option>
+      </select>
+      <button id="btnMeterApply" class="primary-btn" type="button">적용</button>
+    </div>
+    <div class="sheet-note">박자 분자는 1~16, 분모는 2 · 4 · 8 · 16 중에서 고를 수 있어요.</div>
+  </div>
+</div>
+
+<!-- ===== 세분화 선택 시트 ===== -->
+<div id="subdivSheet" class="sheet-wrap" data-sheet="subdiv" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="subdivSheetTitle">
+  <div class="sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="subdivSheetTitle">세분화</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="subdiv-grid" id="subdivGrid" role="group" aria-label="세분화 선택">
+      <button class="subdiv-opt" type="button" data-subdiv="q" aria-pressed="true"><span class="sd-glyph">♩</span><span>4분</span></button>
+      <button class="subdiv-opt" type="button" data-subdiv="e" aria-pressed="false"><span class="sd-glyph">♫</span><span>8분</span></button>
+      <button class="subdiv-opt" type="button" data-subdiv="t" aria-pressed="false"><span class="sd-glyph">3</span><span>셋잇단</span></button>
+      <button class="subdiv-opt" type="button" data-subdiv="s" aria-pressed="false"><span class="sd-glyph">♬</span><span>16분</span></button>
+      <button class="subdiv-opt" type="button" data-subdiv="sh" aria-pressed="false"><span class="sd-glyph sd-shuffle">셔플</span><span>셔플 (스윙)</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 확인 모달 ===== -->
+<div id="confirmWrap" class="confirm-wrap" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="confirmTitle">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirmTitle">확인</div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-btns">
+      <button id="confirmCancel" type="button">취소</button>
+      <button id="confirmOk" type="button">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   TEMPO — 고정밀 메트로놈 (단일 파일 · 외부 의존 0 · 순수 localStorage)
+   ============================================================ */
+var $ = function(sel, root){ return (root || document).querySelector(sel); };
+var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+var STORE_KEY = 'metronome:library';
+var SETTINGS_KEY = 'metronome:settings';
+var THEME_KEY = 'metronome:theme';
+
+var SCHEDULE_AHEAD = 0.1;     /* 초 — 다음 박을 미리 예약하는 창 */
+var LOOKAHEAD_MS = 25;        /* ms — 스케줄러 깨우는 주기 */
+var BPM_MIN = 30, BPM_MAX = 300, BPM_DEFAULT = 90, VOLUME_DEFAULT = 80;
+
+var SUB_OFFSETS = { q:[0], e:[0, 0.5], t:[0, 1/3, 2/3], s:[0, 0.25, 0.5, 0.75], sh:[0, 2/3] };
+var SUB_GLYPH = { q:'♩', e:'♫', t:'3', s:'♬', sh:'셔플' };
+var SUB_NAME = { q:'4분', e:'8분', t:'셋잇단', s:'16분', sh:'셔플' };
+var SUB_ORDER = ['q', 'e', 't', 's', 'sh'];
+
+var SOUNDS = [
+  { id:'woodblock', name:'우드블록', desc:'따뜻한 나무 소리' },
+  { id:'digital', name:'디지털 클릭', desc:'또렷한 전자음' },
+  { id:'pendulum', name:'기계식 진자', desc:'똑딱 진자 소리' },
+  { id:'drum', name:'드럼', desc:'킥 · 스네어 · 하이햇' },
+  { id:'beep', name:'비프', desc:'순수 사인톤' }
+];
+
+var TEMPO_MARKS = [
+  [30, 49, 'Grave'], [50, 59, 'Largo'], [60, 65, 'Larghetto'], [66, 75, 'Adagio'],
+  [76, 89, 'Andante'], [90, 119, 'Moderato'], [120, 155, 'Allegro'], [156, 175, 'Vivace'],
+  [176, 199, 'Presto'], [200, 300, 'Prestissimo']
+];
+
+/* ---------- 유틸 ---------- */
+function clampInt(v, lo, hi){
+  if (v === '' || v === null || v === undefined) return null;
+  v = Number(v);
+  if (!isFinite(v)) return null;
+  v = Math.round(v);
+  return Math.max(lo, Math.min(hi, v));
+}
+function clampOr(v, lo, hi, def){ var n = clampInt(v, lo, hi); return n == null ? def : n; }
+function copies(o){ return JSON.parse(JSON.stringify(o)); }
+function formatMMSS(sec){
+  sec = Math.max(0, Math.ceil(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function tempoMarkFor(bpm){
+  for (var i = 0; i < TEMPO_MARKS.length; i++){
+    if (bpm >= TEMPO_MARKS[i][0] && bpm <= TEMPO_MARKS[i][1]) return TEMPO_MARKS[i][2];
+  }
+  return 'Moderato';
+}
+function soundName(id){
+  for (var i = 0; i < SOUNDS.length; i++) if (SOUNDS[i].id === id) return SOUNDS[i].name;
+  return '우드블록';
+}
+function defaultStrengths(n){
+  var a = [];
+  for (var i = 0; i < n; i++) a.push(i === 0 ? 'accent' : 'normal');
+  return a;
+}
+function strengthLabel(s){ return s === 'accent' ? '강세' : (s === 'mute' ? '무음' : '약세'); }
+
+/* ---------- 상태 ---------- */
+var state = {
+  bpm: BPM_DEFAULT, numerator: 4, denominator: 4, subdivision: 'q',
+  strengths: defaultStrengths(4), sound: 'woodblock', volume: VOLUME_DEFAULT,
+  theme: 'light',
+  speed: { on:false, every:4, add:5, target:120, onReach:'hold' },
+  gap: { on:false, onBars:4, offBars:1 },
+  timer: { on:false, mode:'minutes', minutes:5, bars:16 }
+};
+
+var runtime = {
+  playing:false, starting:false,
+  beatIndex:0, bar:1, barShown:0, activeBeat:-1,
+  nextBeatTime:0, barsPlayed:0, barsSinceStep:0, timerStartBar:0, timerEndAt:null,
+  gapPos:0, mutedBar:false, gapOffIndex:0,
+  pendingStopAt:null, pendingStopReason:'',
+  playStartBpm:BPM_DEFAULT, bpmChangedByTrainer:false,
+  scheduledLog:[], visualQueue:[]
+};
+
+/* ---------- DOM 캐시 ---------- */
+var stageEl, beatGridEl, gapBadgeEl, automatorCellEl, automatorValueEl, trackerCellEl, trackerValueEl, btnResetEl;
+var bpmInputEl, bpmSliderEl, tempoMarkEl, btnTapEl, btnPlayEl, btnMeterEl, btnSubdivEl, btnResetIcon;
+var soundOptionsEl, volumeSliderEl, volumeValueEl;
+var presetSheetEls = {};
+var speedToggleEl, speedEveryEl, speedAddEl, speedTargetEl, gapToggleEl, gapOnEl, gapOffEl;
+var trackerBarEl, trackerStatusEl, timerMinutesRowEl, timerBarsRowEl, timerMinutesEl, timerBarsEl;
+var meterNumEl, meterDenEl, presetListInlineEl;
+var beatBtns = [];
+var lastTrackerText = '', lastAutomatorText = '';
+var openSheetName = null;
+var confirmCb = null;
+var editingPresetId = null;
+
+/* ============================================================
+   설정 영속화 (localStorage · 바뀔 때마다 즉시 저장)
+   ============================================================ */
+function sanitizeConfig(o){
+  o = (o && typeof o === 'object') ? o : {};
+  var num = clampOr(o.numerator, 1, 16, 4);
+  var den = [2, 4, 8, 16].indexOf(Number(o.denominator)) >= 0 ? Number(o.denominator) : 4;
+  var strengths = [];
+  for (var i = 0; i < num; i++){
+    var s = (Array.isArray(o.strengths) && o.strengths[i]) || '';
+    strengths.push(s === 'accent' || s === 'mute' || s === 'normal' ? s : (i === 0 ? 'accent' : 'normal'));
+  }
+  var sp = (o.speed && typeof o.speed === 'object') ? o.speed : {};
+  var gp = (o.gap && typeof o.gap === 'object') ? o.gap : {};
+  var tm = (o.timer && typeof o.timer === 'object') ? o.timer : {};
+  var tmode = (tm.mode === 'bars' || tm.mode === 'minutes') ? tm.mode : 'minutes';
+  return {
+    bpm: clampOr(o.bpm, BPM_MIN, BPM_MAX, BPM_DEFAULT),
+    numerator: num, denominator: den,
+    subdivision: SUB_ORDER.indexOf(o.subdivision) >= 0 ? o.subdivision : 'q',
+    strengths: strengths,
+    sound: SOUNDS.some(function(x){ return x.id === o.sound; }) ? o.sound : 'woodblock',
+    volume: clampOr(o.volume, 0, 100, VOLUME_DEFAULT),
+    speed: {
+      on: !!sp.on,
+      every: clampOr(sp.every, 1, 64, 4),
+      add: clampOr(sp.add, 1, 50, 5),
+      target: clampOr(sp.target, BPM_MIN, BPM_MAX, 120),
+      onReach: sp.onReach === 'stop' ? 'stop' : 'hold'
+    },
+    gap: { on: !!gp.on, onBars: clampOr(gp.onBars, 1, 16, 4), offBars: clampOr(gp.offBars, 1, 16, 1) },
+    timer: {
+      on: !!tm.on, mode: tmode,
+      minutes: clampOr(tm.minutes, 1, 180, 5),
+      bars: clampOr(tm.bars, 1, 999, 16)
+    }
+  };
+}
+
+function saveSettings(){
+  var payload = copies(sanitizeConfig(state));
+  payload.theme = state.theme;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload)); } catch (e) {}
+  try { localStorage.setItem(THEME_KEY, state.theme); } catch (e) {}
+}
+
+function loadSettings(){
+  try {
+    var raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw){
+      var o = JSON.parse(raw);
+      var cfg = sanitizeConfig(o);
+      state.bpm = cfg.bpm; state.numerator = cfg.numerator; state.denominator = cfg.denominator;
+      state.subdivision = cfg.subdivision; state.strengths = cfg.strengths;
+      state.sound = cfg.sound; state.volume = cfg.volume;
+      state.speed = cfg.speed; state.gap = cfg.gap; state.timer = cfg.timer;
+      if (o && (o.theme === 'dark' || o.theme === 'light')) state.theme = o.theme;
+    }
+  } catch (e) {}
+  try {
+    var t = localStorage.getItem(THEME_KEY);
+    if (t === 'dark' || t === 'light') state.theme = t;
+  } catch (e) {}
+}
+
+/* ============================================================
+   Web Audio — 합성 사운드 5종 + 마스터 볼륨
+   ============================================================ */
+var audioCtx = null, masterGain = null, noiseBuf = null;
+
+function ensureAudio(){
+  return new Promise(function(resolve){
+    try {
+      if (!audioCtx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC){ resolve(null); return; }
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = state.volume / 100;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended'){
+        audioCtx.resume().then(function(){ resolve(audioCtx); }, function(){ resolve(audioCtx); });
+      } else {
+        resolve(audioCtx);
+      }
+    } catch (e) {
+      console.warn('AudioContext 초기화 실패', e);
+      resolve(null);
+    }
+  });
+}
+function setMasterVolume(){
+  if (masterGain && audioCtx){
+    try { masterGain.gain.setValueAtTime(state.volume / 100, audioCtx.currentTime); } catch (e) {}
+  }
+}
+function getNoiseBuf(ctx){
+  if (!noiseBuf){
+    var len = Math.floor(ctx.sampleRate * 0.5);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+function tone(ctx, t, type, f0, f1, dur, peak){
+  var o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(Math.max(20, f0), t);
+  if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.01, dur));
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(ctx, t, dur, peak, type, freq, q){
+  var src = ctx.createBufferSource();
+  src.buffer = getNoiseBuf(ctx);
+  var f = ctx.createBiquadFilter();
+  f.type = type || 'bandpass';
+  f.frequency.setValueAtTime(freq || 1500, t);
+  f.Q.value = q || 1;
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.01, dur));
+  src.connect(f); f.connect(g); g.connect(masterGain);
+  src.start(t); src.stop(t + dur + 0.03);
+}
+/* soundId: woodblock | digital | pendulum | drum | beep · strength: accent | normal · isMain: 메인 박 여부 */
+function playTick(soundId, strength, isMain, time){
+  if (!audioCtx || !masterGain) return;
+  var ctx = audioCtx;
+  var t = Math.max(time, ctx.currentTime);
+  var accent = isMain && strength === 'accent';
+  var sub = !isMain;
+  switch (soundId){
+    case 'digital':
+      tone(ctx, t, 'square', sub ? 2250 : (accent ? 2400 : 1700), null, sub ? 0.02 : 0.03, sub ? 0.16 : (accent ? 0.34 : 0.24));
+      break;
+    case 'pendulum':
+      noise(ctx, t, sub ? 0.024 : 0.034, sub ? 0.2 : (accent ? 0.5 : 0.36), 'bandpass', accent ? 3200 : (sub ? 4400 : 2600), 3);
+      tone(ctx, t, 'triangle', accent ? 1900 : (sub ? 2600 : 1500), accent ? 1400 : 1100, 0.045, sub ? 0.14 : (accent ? 0.3 : 0.22));
+      break;
+    case 'drum':
+      if (sub){
+        noise(ctx, t, 0.032, 0.2, 'highpass', 7200, 0.8);
+      } else if (accent){
+        tone(ctx, t, 'sine', 150, 46, 0.15, 0.92);
+      } else {
+        noise(ctx, t, 0.09, 0.4, 'bandpass', 1900, 0.7);
+        tone(ctx, t, 'triangle', 200, 145, 0.07, 0.28);
+      }
+      break;
+    case 'beep':
+      tone(ctx, t, 'sine', sub ? 1760 : (accent ? 1320 : 1000), null, sub ? 0.04 : 0.07, sub ? 0.17 : (accent ? 0.4 : 0.3));
+      break;
+    case 'woodblock':
+    default:
+      noise(ctx, t, 0.018, sub ? 0.14 : (accent ? 0.36 : 0.25), 'bandpass', accent ? 1700 : 1200, 1.2);
+      tone(ctx, t, 'triangle', accent ? 1150 : (sub ? 1500 : 880), accent ? 760 : 620, sub ? 0.035 : 0.06, sub ? 0.17 : (accent ? 0.58 : 0.42));
+      break;
+  }
+}
+function previewSound(){
+  ensureAudio().then(function(ctx){
+    if (ctx && state.volume > 0) playTick(state.sound, 'accent', true, ctx.currentTime + 0.02);
+  });
+}
+
+/* ============================================================
+   정확한 스케줄러 (lookahead 25ms · scheduleAhead 0.1s)
+   ============================================================ */
+var schedTimerId = null, rafId = null;
+
+function scheduler(){
+  if (!runtime.playing || !audioCtx) return;
+  var ctx = audioCtx;
+  var horizon = ctx.currentTime + SCHEDULE_AHEAD;
+  /* 백그라운드에 오래 머문 뒤 복귀하면 지난 박은 건너뛰고 지금부터 다시 */
+  if (runtime.nextBeatTime < ctx.currentTime - 0.25){
+    runtime.nextBeatTime = ctx.currentTime + 0.05;
+  }
+  var guard = 0;
+  while (runtime.nextBeatTime < horizon && guard++ < 64){
+    if (!runtime.playing || runtime.pendingStopAt != null) break;
+    var num = state.numerator;
+    var beatInBar = runtime.beatIndex % num;
+    if (runtime.beatIndex > 0 && beatInBar === 0){
+      if (!finishBar(runtime.nextBeatTime)) break;
+    }
+    if (runtime.pendingStopAt != null) break;
+    scheduleBeat(runtime.beatIndex, runtime.nextBeatTime, beatInBar);
+    runtime.nextBeatTime += 60 / state.bpm;
+    runtime.beatIndex++;
+  }
+}
+
+function scheduleBeat(beatIndex, beatTime, beatInBar){
+  var ctx = audioCtx;
+  var spb = 60 / state.bpm;
+  var offs = SUB_OFFSETS[state.subdivision] || SUB_OFFSETS.q;
+  var muted = !!runtime.mutedBar;
+  var strength = state.strengths[beatInBar] || 'normal';
+  var barNumber = runtime.bar;
+  var gapIdx = runtime.gapOffIndex;
+  for (var i = 0; i < offs.length; i++){
+    var t = beatTime + offs[i] * spb;
+    var isMain = i === 0;
+    var audible = !muted && strength !== 'mute';
+    runtime.scheduledLog.push({
+      time: t, ctxNow: ctx.currentTime, beat: beatInBar, sub: i, main: isMain,
+      muted: muted, played: audible, bar: barNumber, beatIndex: beatIndex,
+      sound: state.sound, strength: strength, bpm: state.bpm
+    });
+    if (runtime.scheduledLog.length > 600) runtime.scheduledLog.shift();
+    if (audible && state.volume > 0) playTick(state.sound, strength, isMain, t);
+  }
+  runtime.visualQueue.push({ time: beatTime, beat: beatInBar, bar: barNumber, muted: muted, gapIdx: gapIdx });
+}
+
+/* 마디 경계 처리 — 끝난 마디 수 셈, 갭 클릭 위상, 자동 가속, 타이머(마디) */
+function finishBar(barEndTime){
+  runtime.barsPlayed++;
+  runtime.bar++;
+  if (state.gap.on){
+    var period = state.gap.onBars + state.gap.offBars;
+    runtime.gapPos = (runtime.gapPos + 1) % period;
+    runtime.mutedBar = runtime.gapPos >= state.gap.onBars;
+    runtime.gapOffIndex = runtime.mutedBar ? (runtime.gapPos - state.gap.onBars + 1) : 0;
+  } else {
+    runtime.gapPos = 0; runtime.mutedBar = false; runtime.gapOffIndex = 0;
+  }
+  if (state.speed.on && state.bpm < state.speed.target){
+    runtime.barsSinceStep++;
+    if (runtime.barsSinceStep >= state.speed.every){
+      runtime.barsSinceStep = 0;
+      var next = Math.min(state.speed.target, state.bpm + state.speed.add);
+      state.bpm = clampOr(next, BPM_MIN, BPM_MAX, state.bpm);
+      runtime.bpmChangedByTrainer = true;
+      updateBpmUi();
+      saveSettings();
+      if (state.bpm >= state.speed.target && state.speed.onReach === 'stop'){
+        runtime.pendingStopAt = barEndTime;
+        runtime.pendingStopReason = 'speed';
+        return false;
+      }
+    }
+  }
+  if (state.timer.on && state.timer.mode === 'bars' && (runtime.barsPlayed - runtime.timerStartBar) >= state.timer.bars){
+    runtime.pendingStopAt = barEndTime;
+    runtime.pendingStopReason = 'timer';
+    return false;
+  }
+  return true;
+}
+
+function applyVisualBeat(v){
+  runtime.activeBeat = v.beat;
+  runtime.barShown = v.bar;
+  for (var i = 0; i < beatBtns.length; i++){
+    beatBtns[i].classList.toggle('current', i === v.beat);
+  }
+  stageEl.classList.toggle('gap-muted', !!v.muted);
+  if (v.muted){
+    var idx = v.gapIdx || 1;
+    gapBadgeEl.textContent = '무음 ' + idx + '/' + state.gap.offBars + ' 마디';
+    gapBadgeEl.classList.add('show');
+  } else {
+    gapBadgeEl.classList.remove('show');
+  }
+  updateTrackerDisplay();
+}
+
+function rafLoop(){
+  if (!runtime.playing){ rafId = null; return; }
+  var now = audioCtx ? audioCtx.currentTime : 0;
+  if (runtime.pendingStopAt != null && now >= runtime.pendingStopAt - 0.004){
+    var reason = runtime.pendingStopReason;
+    runtime.pendingStopAt = null; runtime.pendingStopReason = '';
+    stopPlayback({ auto: true, reason: reason });
+    return;
+  }
+  while (runtime.visualQueue.length && runtime.visualQueue[0].time <= now + 0.006){
+    applyVisualBeat(runtime.visualQueue.shift());
+  }
+  if (state.timer.on && state.timer.mode === 'minutes' && runtime.timerEndAt != null){
+    var remain = runtime.timerEndAt - now;
+    if (remain <= 0){
+      runtime.timerEndAt = null;
+      stopPlayback({ auto: true, reason: 'timer' });
+      return;
+    }
+    updateTrackerDisplay(remain);
+  } else {
+    updateTrackerDisplay();
+  }
+  rafId = requestAnimationFrame(rafLoop);
+}
+
+/* ============================================================
+   재생 · 정지 · 리셋
+   ============================================================ */
+function startPlayback(){
+  if (runtime.playing || runtime.starting) return Promise.resolve();
+  runtime.starting = true;
+  return ensureAudio().then(function(ctx){
+    runtime.starting = false;
+    if (!ctx){ toast('이 브라우저에서는 소리를 낼 수 없어요'); return; }
+    var go = function(){
+      runtime.playing = true;
+      runtime.pendingStopAt = null; runtime.pendingStopReason = '';
+      runtime.beatIndex = 0;
+      runtime.bar = 1; runtime.barShown = 0; runtime.activeBeat = -1;
+      runtime.barsPlayed = 0; runtime.barsSinceStep = 0; runtime.timerStartBar = 0;
+      runtime.gapPos = 0; runtime.mutedBar = false; runtime.gapOffIndex = 0;
+      runtime.playStartBpm = state.bpm; runtime.bpmChangedByTrainer = false;
+      runtime.scheduledLog = []; runtime.visualQueue = [];
+      runtime.timerEndAt = null;
+      runtime.nextBeatTime = ctx.currentTime + 0.09;
+      if (state.timer.on && state.timer.mode === 'minutes'){
+        runtime.timerEndAt = ctx.currentTime + Math.max(1, state.timer.minutes) * 60;
+      }
+      for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.remove('current');
+      stageEl.classList.add('playing');
+      stageEl.classList.remove('gap-muted');
+      gapBadgeEl.classList.remove('show');
+      updatePlayUi();
+      updateTrackerDisplay();
+      clearInterval(schedTimerId);
+      schedTimerId = setInterval(scheduler, LOOKAHEAD_MS);
+      scheduler();
+      if (rafId == null) rafId = requestAnimationFrame(rafLoop);
+      acquireWakeLock();
+    };
+    if (ctx.state === 'suspended'){
+      ctx.resume().then(go, go);
+    } else go();
+  }).catch(function(e){
+    runtime.starting = false;
+    console.warn('재생 시작 실패', e);
+  });
+}
+function stopPlayback(opts){
+  opts = opts || {};
+  if (!runtime.playing) return;
+  runtime.playing = false;
+  clearInterval(schedTimerId); schedTimerId = null;
+  if (rafId != null){ cancelAnimationFrame(rafId); rafId = null; }
+  runtime.visualQueue = [];
+  runtime.activeBeat = -1;
+  runtime.pendingStopAt = null; runtime.pendingStopReason = '';
+  runtime.timerEndAt = null;
+  runtime.mutedBar = false; runtime.gapOffIndex = 0; runtime.gapPos = 0;
+  stageEl.classList.remove('playing', 'gap-muted');
+  gapBadgeEl.classList.remove('show');
+  for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.remove('current');
+  updatePlayUi();
+  updateTrackerDisplay();
+  releaseWakeLock();
+  if (opts.auto){
+    if (opts.reason === 'timer') toast('타이머가 끝나서 멈췄어요');
+    else if (opts.reason === 'speed') toast('목표 BPM에 도달해서 멈췄어요');
+  }
+}
+function togglePlayback(){
+  if (runtime.playing) stopPlayback();
+  else startPlayback();
+}
+function resetSession(){
+  var wasPlaying = runtime.playing;
+  if (wasPlaying) stopPlayback();
+  runtime.barShown = 0; runtime.bar = 1; runtime.activeBeat = -1;
+  runtime.barsPlayed = 0; runtime.barsSinceStep = 0; runtime.timerStartBar = 0;
+  runtime.gapPos = 0; runtime.mutedBar = false; runtime.gapOffIndex = 0;
+  runtime.timerEndAt = null; runtime.pendingStopAt = null; runtime.pendingStopReason = '';
+  if (runtime.bpmChangedByTrainer && runtime.playStartBpm){
+    state.bpm = clampOr(runtime.playStartBpm, BPM_MIN, BPM_MAX, state.bpm);
+    runtime.bpmChangedByTrainer = false;
+    updateBpmUi();
+    saveSettings();
+  }
+  updateTrackerDisplay();
+  if (btnResetEl){
+    btnResetEl.classList.remove('spin');
+    void btnResetEl.offsetWidth;
+    btnResetEl.classList.add('spin');
+  }
+  toast(wasPlaying ? '정지하고 카운터 · 트레이너를 리셋했어요' : '카운터와 트레이너를 리셋했어요');
+}
+
+/* ---------- 화면 잠금 방지 (Wake Lock) ---------- */
+var wakeLockSentinel = null;
+function acquireWakeLock(){
+  if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+  if (wakeLockSentinel) return;
+  try {
+    var p = navigator.wakeLock.request('screen');
+    if (p && typeof p.then === 'function'){
+      p.then(function(sentinel){
+        wakeLockSentinel = sentinel;
+        if (!runtime.playing){ releaseWakeLock(); return; }
+        if (sentinel && typeof sentinel.addEventListener === 'function'){
+          sentinel.addEventListener('release', function(){ if (wakeLockSentinel === sentinel) wakeLockSentinel = null; });
+        }
+      }, function(){ wakeLockSentinel = null; });
+    }
+  } catch (e) { wakeLockSentinel = null; }
+}
+function releaseWakeLock(){
+  var s = wakeLockSentinel;
+  wakeLockSentinel = null;
+  if (s && typeof s.release === 'function'){ try { s.release(); } catch (e) {} }
+}
+
+/* ============================================================
+   BPM · 템포 마킹 · Tap
+   ============================================================ */
+function sliderPct(v, lo, hi){ return Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100)); }
+
+function updateBpmUi(){
+  if (bpmInputEl) bpmInputEl.value = String(state.bpm);
+  if (bpmSliderEl){
+    bpmSliderEl.value = String(state.bpm);
+    bpmSliderEl.style.setProperty('--pct', sliderPct(state.bpm, BPM_MIN, BPM_MAX) + '%');
+  }
+  if (tempoMarkEl) tempoMarkEl.textContent = tempoMarkFor(state.bpm);
+  updateAutomatorCell();
+}
+function setBpm(v){
+  var b = clampInt(v, BPM_MIN, BPM_MAX);
+  if (b == null) return false;
+  state.bpm = b;
+  updateBpmUi();
+  saveSettings();
+  return true;
+}
+function nudgeBpm(delta){ setBpm(state.bpm + delta); }
+function applyBpmFromInput(){
+  var raw = (bpmInputEl.value || '').trim();
+  var n = Number(raw);
+  if (raw === '' || !isFinite(n)){ updateBpmUi(); return; }
+  setBpm(n);
+}
+var tapTimes = [];
+function tapAt(ts){
+  ts = (typeof ts === 'number') ? ts : performance.now();
+  if (tapTimes.length && ts - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+  tapTimes.push(ts);
+  if (tapTimes.length > 6) tapTimes = tapTimes.slice(-6);
+  if (tapTimes.length >= 2){
+    var span = tapTimes[tapTimes.length - 1] - tapTimes[0];
+    var avg = span / (tapTimes.length - 1);
+    if (avg > 0){
+      var bpm = clampInt(60000 / avg, BPM_MIN, BPM_MAX);
+      if (bpm != null){ setBpm(bpm); return bpm; }
+    }
+  }
+  return null;
+}
+function pulseTap(){
+  if (!btnTapEl) return;
+  btnTapEl.classList.remove('pulse');
+  void btnTapEl.offsetWidth;
+  btnTapEl.classList.add('pulse');
+}
+
+/* ============================================================
+   박자 · 강세 · 세분화 · 소리 · 볼륨 · 테마
+   ============================================================ */
+function buildBeats(){
+  var n = state.numerator;
+  beatGridEl.innerHTML = '';
+  beatBtns = [];
+  var cols = n <= 8 ? n : Math.ceil(n / 2);
+  beatGridEl.style.setProperty('--cols', String(cols));
+  for (var i = 0; i < n; i++){
+    (function(idx){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'beat-btn';
+      b.dataset.index = String(idx);
+      b.dataset.strength = state.strengths[idx] || 'normal';
+      b.addEventListener('click', function(){
+        cycleStrength(idx);
+        if (!runtime.playing && state.volume > 0){
+          ensureAudio().then(function(ctx){
+            if (ctx && state.strengths[idx] !== 'mute') playTick(state.sound, state.strengths[idx], true, ctx.currentTime + 0.015);
+          });
+        }
+      });
+      beatGridEl.appendChild(b);
+      beatBtns.push(b);
+    })(i);
+  }
+  updateBeatAria();
+  if (runtime.playing){
+    /* 재생 중 박자 수 변경: 현재 박이 범위를 벗어나면 표시 갱신 */
+    for (var k = 0; k < beatBtns.length; k++){
+      beatBtns[k].classList.toggle('current', k === runtime.activeBeat);
+    }
+  }
+}
+function updateBeatAria(){
+  for (var i = 0; i < beatBtns.length; i++){
+    var s = state.strengths[i] || 'normal';
+    beatBtns[i].setAttribute('aria-label', '박 ' + (i + 1) + ' · ' + strengthLabel(s) + ' (누르면 강세 → 약세 → 무음)');
+    beatBtns[i].title = '박 ' + (i + 1) + ' · ' + strengthLabel(s);
+  }
+}
+function cycleStrength(i){
+  if (i < 0 || i >= state.numerator) return;
+  var cur = state.strengths[i] || 'normal';
+  var next = cur === 'accent' ? 'normal' : (cur === 'normal' ? 'mute' : 'accent');
+  state.strengths[i] = next;
+  if (beatBtns[i]) beatBtns[i].dataset.strength = next;
+  updateBeatAria();
+  saveSettings();
+}
+function setStrength(i, s){
+  if (i < 0 || i >= state.numerator) return;
+  if (s !== 'accent' && s !== 'normal' && s !== 'mute') return;
+  state.strengths[i] = s;
+  if (beatBtns[i]) beatBtns[i].dataset.strength = s;
+  updateBeatAria();
+  saveSettings();
+}
+
+function updateMeterUi(){
+  if (btnMeterEl) btnMeterEl.textContent = state.numerator + '/' + state.denominator;
+  $$('#meterGrid .meter-opt').forEach(function(b){
+    b.setAttribute('aria-pressed', b.dataset.meter === (state.numerator + '/' + state.denominator) ? 'true' : 'false');
+  });
+  if (meterNumEl) meterNumEl.value = String(state.numerator);
+  if (meterDenEl) meterDenEl.value = String(state.denominator);
+}
+function realignPlayingBar(){
+  if (!runtime.playing || !audioCtx) return;
+  runtime.beatIndex = 0;
+  runtime.nextBeatTime = audioCtx.currentTime + 0.05;
+  runtime.bar = 1; runtime.barShown = 0;
+  runtime.barsPlayed = 0; runtime.barsSinceStep = 0; runtime.timerStartBar = 0;
+  runtime.gapPos = 0; runtime.mutedBar = false; runtime.gapOffIndex = 0;
+  runtime.visualQueue = [];
+  runtime.activeBeat = -1;
+  for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.remove('current');
+  stageEl.classList.remove('gap-muted');
+  gapBadgeEl.classList.remove('show');
+}
+function setMeter(num, den){
+  num = clampOr(num, 1, 16, 4);
+  den = Number(den);
+  if ([2, 4, 8, 16].indexOf(den) < 0) den = 4;
+  state.numerator = num; state.denominator = den;
+  var ns = [];
+  for (var i = 0; i < num; i++){
+    if (i < state.strengths.length) ns.push(state.strengths[i]);
+    else ns.push(i === 0 ? 'accent' : 'normal');
+  }
+  state.strengths = ns;
+  buildBeats();
+  updateMeterUi();
+  realignPlayingBar();
+  saveSettings();
+  updateTrackerDisplay();
+}
+
+function updateSubdivUi(){
+  var g = SUB_GLYPH[state.subdivision] || '♩';
+  if (btnSubdivEl){
+    btnSubdivEl.textContent = g;
+    btnSubdivEl.classList.toggle('is-shuffle', state.subdivision === 'sh');
+  }
+  $$('#subdivGrid .subdiv-opt').forEach(function(b){
+    b.setAttribute('aria-pressed', b.dataset.subdiv === state.subdivision ? 'true' : 'false');
+  });
+}
+function setSubdivision(s){
+  if (SUB_ORDER.indexOf(s) < 0) return;
+  state.subdivision = s;
+  updateSubdivUi();
+  saveSettings();
+}
+
+function updateSoundUi(){
+  $$('#soundOptions .sound-opt').forEach(function(b){
+    b.setAttribute('aria-checked', b.dataset.sound === state.sound ? 'true' : 'false');
+  });
+}
+function setSound(id){
+  if (!SOUNDS.some(function(x){ return x.id === id; })) return;
+  state.sound = id;
+  updateSoundUi();
+  saveSettings();
+}
+function updateVolumeUi(){
+  if (volumeSliderEl){
+    volumeSliderEl.value = String(state.volume);
+    volumeSliderEl.style.setProperty('--pct', state.volume + '%');
+  }
+  if (volumeValueEl) volumeValueEl.textContent = state.volume + '%';
+}
+function setVolume(v){
+  var n = clampInt(v, 0, 100);
+  if (n == null) return;
+  state.volume = n;
+  setMasterVolume();
+  updateVolumeUi();
+  saveSettings();
+}
+
+function updateThemeUi(){
+  $$('[data-theme-choice]').forEach(function(b){
+    b.setAttribute('aria-pressed', b.dataset.themeChoice === state.theme ? 'true' : 'false');
+  });
+}
+function setTheme(t){
+  state.theme = t === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  updateThemeUi();
+  saveSettings();
+}
+
+/* ============================================================
+   AUTOMATOR · TRACKER UI
+   ============================================================ */
+function automatorText(){
+  var parts = [];
+  if (state.speed.on) parts.push(state.bpm + '→' + state.speed.target);
+  if (state.gap.on) parts.push(state.gap.onBars + '/' + state.gap.offBars);
+  return parts.length ? parts.join(' · ') : '-/-';
+}
+function updateAutomatorCell(){
+  if (!automatorValueEl) return;
+  var txt = automatorText();
+  if (txt !== lastAutomatorText){
+    automatorValueEl.textContent = txt;
+    lastAutomatorText = txt;
+    automatorValueEl.classList.toggle('small', txt.length > 6);
+    automatorCellEl.classList.toggle('active', txt !== '-/-');
+  }
+}
+function updateTrainerUi(){
+  if (!speedToggleEl) return;
+  speedToggleEl.setAttribute('aria-checked', state.speed.on ? 'true' : 'false');
+  gapToggleEl.setAttribute('aria-checked', state.gap.on ? 'true' : 'false');
+  speedEveryEl.value = String(state.speed.every);
+  speedAddEl.value = String(state.speed.add);
+  speedTargetEl.value = String(state.speed.target);
+  gapOnEl.value = String(state.gap.onBars);
+  gapOffEl.value = String(state.gap.offBars);
+  $$('#automatorSheet [data-reach]').forEach(function(b){
+    b.setAttribute('aria-pressed', b.dataset.reach === state.speed.onReach ? 'true' : 'false');
+  });
+  updateAutomatorCell();
+}
+function updateTimerUi(){
+  if (!timerMinutesRowEl) return;
+  $$('#trackerSheet [data-timer-mode]').forEach(function(b){
+    var pressed = b.dataset.timerMode === 'off' ? !state.timer.on : (state.timer.on && state.timer.mode === b.dataset.timerMode);
+    b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  });
+  var showMin = state.timer.on && state.timer.mode === 'minutes';
+  var showBars = state.timer.on && state.timer.mode === 'bars';
+  timerMinutesRowEl.hidden = !showMin;
+  timerBarsRowEl.hidden = !showBars;
+  if (timerMinutesEl) timerMinutesEl.value = String(state.timer.minutes);
+  if (timerBarsEl) timerBarsEl.value = String(state.timer.bars);
+  updateTrackerDisplay();
+}
+
+function updateTrackerDisplay(remainSec){
+  if (!trackerValueEl) return;
+  var txt;
+  if (!runtime.playing){
+    txt = '- -';
+  } else if (state.timer.on){
+    if (state.timer.mode === 'minutes' && runtime.timerEndAt != null){
+      var now = audioCtx ? audioCtx.currentTime : 0;
+      var rem = (typeof remainSec === 'number') ? remainSec : (runtime.timerEndAt - now);
+      txt = formatMMSS(rem);
+    } else if (state.timer.mode === 'bars'){
+      var curBar = runtime.barShown > 0 ? runtime.barShown : 1;
+      var remBars = Math.max(0, state.timer.bars - ((curBar - 1) - runtime.timerStartBar));
+      txt = remBars + '마디 남음';
+    } else {
+      txt = '- -';
+    }
+  } else {
+    txt = (runtime.barShown > 0 ? runtime.barShown : 1) + '마디';
+  }
+  if (txt !== lastTrackerText){
+    trackerValueEl.textContent = txt;
+    lastTrackerText = txt;
+    trackerValueEl.classList.toggle('small', txt.length > 5);
+    trackerCellEl.classList.toggle('active', runtime.playing);
+  }
+  updateTrackerSheetUi(remainSec);
+}
+function updateTrackerSheetUi(remainSec){
+  if (trackerBarEl) trackerBarEl.textContent = String(runtime.barShown || 0);
+  if (!trackerStatusEl) return;
+  var msg = '';
+  if (runtime.playing){
+    if (state.timer.on && state.timer.mode === 'minutes' && runtime.timerEndAt != null){
+      var now = audioCtx ? audioCtx.currentTime : 0;
+      var rem = (typeof remainSec === 'number') ? remainSec : (runtime.timerEndAt - now);
+      msg = '재생 중 · 남은 시간 ' + formatMMSS(rem);
+    } else if (state.timer.on && state.timer.mode === 'bars'){
+      var curBar = runtime.barShown > 0 ? runtime.barShown : 1;
+      var remBars = Math.max(0, state.timer.bars - ((curBar - 1) - runtime.timerStartBar));
+      msg = '재생 중 · ' + curBar + '마디째 · ' + remBars + '마디 남음';
+    } else {
+      msg = '재생 중 · ' + (runtime.barShown || 1) + '마디째';
+    }
+  } else if (state.timer.on){
+    msg = '타이머 설정: ' + (state.timer.mode === 'minutes' ? state.timer.minutes + '분 후 자동 정지' : state.timer.bars + '마디 후 자동 정지') + ' (재생을 누르면 시작)';
+  } else {
+    msg = '타이머가 꺼져 있어요. 재생하면 마디를 세어요.';
+  }
+  if (trackerStatusEl.textContent !== msg) trackerStatusEl.textContent = msg;
+}
+function restartTimerIfPlaying(){
+  if (!runtime.playing || !audioCtx) return;
+  runtime.pendingStopAt = null; runtime.pendingStopReason = '';
+  if (state.timer.on && state.timer.mode === 'minutes'){
+    runtime.timerEndAt = audioCtx.currentTime + Math.max(1, state.timer.minutes) * 60;
+  } else {
+    runtime.timerEndAt = null;
+  }
+  if (state.timer.on && state.timer.mode === 'bars'){
+    runtime.timerStartBar = runtime.barsPlayed;
+  }
+  updateTrackerDisplay();
+}
+function updatePlayUi(){
+  if (!btnPlayEl) return;
+  if (runtime.playing){
+    btnPlayEl.textContent = '■';
+    btnPlayEl.dataset.state = 'playing';
+    btnPlayEl.setAttribute('aria-label', '정지');
+    btnPlayEl.setAttribute('aria-pressed', 'true');
+    btnPlayEl.title = '정지 (Space)';
+  } else {
+    btnPlayEl.textContent = '▶';
+    btnPlayEl.dataset.state = 'idle';
+    btnPlayEl.setAttribute('aria-label', '재생');
+    btnPlayEl.setAttribute('aria-pressed', 'false');
+    btnPlayEl.title = '재생 (Space)';
+  }
+}
+
+/* ============================================================
+   프리셋 보관함 (localStorage · metronome:library)
+   ============================================================ */
+/* 처음 열었을 때(localStorage에 보관함이 한 번도 없을 때) 자동 생성되는 기본 프리셋 8개:
+   60 ~ 200 BPM 20단위 · 4/4 · 4분음표(♩) · 강약 없음(4박 모두 normal).
+   한 번 저장된 뒤에는 사용자가 수정·삭제한 내용이 그대로 유지되고 다시 살아나지 않는다. */
+var DEFAULT_PRESET_BPMS = [60, 80, 100, 120, 140, 160, 180, 200];
+function makeDefaultPresets(){
+  var now = Date.now();
+  return DEFAULT_PRESET_BPMS.map(function(bpm, i){
+    return {
+      id: 'default_' + bpm,
+      title: bpm + ' BPM',
+      memo: '기본 프리셋 · 4/4 · ♩ 4분',
+      bpm: bpm, numerator: 4, denominator: 4, subdivision: 'q',
+      strengths: ['normal', 'normal', 'normal', 'normal'],
+      sound: 'woodblock', volume: VOLUME_DEFAULT,
+      speed: { on:false, every:4, add:5, target:120, onReach:'hold' },
+      gap: { on:false, onBars:4, offBars:1 },
+      timer: { on:false, mode:'minutes', minutes:5, bars:16 },
+      createdAt: now + i, updatedAt: now + i
+    };
+  });
+}
+
+var library = loadLibrary();
+
+function loadLibrary(){
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
+  if (raw == null){
+    var def = { app:'metronome', version:1, presets: makeDefaultPresets() };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(def)); } catch (e) {}
+    return def;
+  }
+  try {
+    var o = JSON.parse(raw);
+    var arr = (o && Array.isArray(o.presets)) ? o.presets : [];
+    var out = [];
+    for (var i = 0; i < arr.length; i++){
+      var p = arr[i];
+      if (p && typeof p.id === 'string' && typeof p.title === 'string'){
+        var np = normalizePreset(p);
+        if (np) out.push(np);
+      }
+    }
+    return { app:'metronome', version:1, presets: out };
+  } catch (e) {
+    return { app:'metronome', version:1, presets: [] };
+  }
+}
+function saveLibrary(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ app:'metronome', version:1, presets: library.presets })); } catch (e) {}
+}
+function uid(){ return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+function captureConfig(){
+  return {
+    bpm: state.bpm, numerator: state.numerator, denominator: state.denominator,
+    subdivision: state.subdivision, strengths: state.strengths.slice(),
+    sound: state.sound, volume: state.volume,
+    speed: copies(state.speed), gap: copies(state.gap), timer: copies(state.timer)
+  };
+}
+function normalizePreset(p){
+  if (!p || typeof p.id !== 'string') return null;
+  var cfg = sanitizeConfig(p);
+  var created = Number(p.createdAt) || Date.now();
+  var updated = Number(p.updatedAt) || created;
+  return {
+    id: p.id,
+    title: String(p.title || '').slice(0, 60),
+    memo: String(p.memo || '').slice(0, 120),
+    bpm: cfg.bpm, numerator: cfg.numerator, denominator: cfg.denominator,
+    subdivision: cfg.subdivision, strengths: cfg.strengths,
+    sound: cfg.sound, volume: cfg.volume,
+    speed: cfg.speed, gap: cfg.gap, timer: cfg.timer,
+    createdAt: created, updatedAt: updated
+  };
+}
+function applyPreset(preset){
+  var p = normalizePreset(preset);
+  if (!p) return;
+  if (runtime.playing) stopPlayback();
+  state.bpm = p.bpm;
+  state.numerator = p.numerator; state.denominator = p.denominator;
+  state.strengths = p.strengths.slice();
+  state.subdivision = p.subdivision;
+  state.sound = p.sound; state.volume = p.volume;
+  state.speed = copies(p.speed); state.gap = copies(p.gap); state.timer = copies(p.timer);
+  setMasterVolume();
+  buildBeats();
+  updateAllUi();
+  saveSettings();
+  renderPresetList();
+}
+
+function presetCardEl(p, compact){
+  var el = document.createElement('div');
+  el.className = 'preset-item' + (compact ? ' compact' : '');
+  el.dataset.id = p.id;
+  var main = document.createElement('div'); main.className = 'pi-main';
+  var t = document.createElement('div'); t.className = 'pi-title'; t.textContent = p.title; main.appendChild(t);
+  if (p.memo){ var m = document.createElement('div'); m.className = 'pi-memo'; m.textContent = p.memo; main.appendChild(m); }
+  var chips = document.createElement('div'); chips.className = 'pi-chips';
+  var list = [
+    p.bpm + ' BPM',
+    p.numerator + '/' + p.denominator,
+    (SUB_GLYPH[p.subdivision] === '셔플' ? '셔플' : SUB_GLYPH[p.subdivision] + ' ' + SUB_NAME[p.subdivision]),
+    soundName(p.sound)
+  ];
+  if (p.speed.on) list.push('가속 ' + p.speed.every + '마디 +' + p.speed.add + '→' + p.speed.target);
+  if (p.gap.on) list.push('무음 ' + p.gap.onBars + '/' + p.gap.offBars);
+  if (p.timer.on) list.push('타이머 ' + (p.timer.mode === 'minutes' ? p.timer.minutes + '분' : p.timer.bars + '마디'));
+  list.forEach(function(txt){
+    var s = document.createElement('span'); s.className = 'pi-chip'; s.textContent = txt; chips.appendChild(s);
+  });
+  main.appendChild(chips);
+  el.appendChild(main);
+  var acts = document.createElement('div'); acts.className = 'pi-actions';
+  var bLoad = document.createElement('button');
+  bLoad.type = 'button'; bLoad.className = 'pi-btn pi-load'; bLoad.dataset.act = 'load'; bLoad.textContent = '불러오기';
+  acts.appendChild(bLoad);
+  if (!compact){
+    var bEdit = document.createElement('button');
+    bEdit.type = 'button'; bEdit.className = 'pi-btn'; bEdit.dataset.act = 'edit'; bEdit.textContent = '수정';
+    acts.appendChild(bEdit);
+    var bDel = document.createElement('button');
+    bDel.type = 'button'; bDel.className = 'pi-btn pi-del'; bDel.dataset.act = 'delete'; bDel.textContent = '삭제';
+    acts.appendChild(bDel);
+  } else {
+    var bDel2 = document.createElement('button');
+    bDel2.type = 'button'; bDel2.className = 'pi-btn pi-del'; bDel2.dataset.act = 'delete'; bDel2.textContent = '삭제';
+    acts.appendChild(bDel2);
+  }
+  el.appendChild(acts);
+  return el;
+}
+function renderPresetList(){
+  var searchEl = $('#presetSearch');
+  var q = searchEl ? (searchEl.value || '').trim().toLowerCase() : '';
+  var all = library.presets.slice();
+  var filtered = q ? all.filter(function(p){ return (p.title + ' ' + (p.memo || '')).toLowerCase().indexOf(q) >= 0; }) : all;
+  var listEl = $('#presetList');
+  if (listEl){
+    listEl.innerHTML = '';
+    if (!filtered.length){
+      var empty = document.createElement('div'); empty.className = 'preset-empty';
+      empty.textContent = all.length ? '검색 결과가 없어요.' : '저장한 프리셋이 없어요. 지금 설정을 저장해 보세요.';
+      listEl.appendChild(empty);
+    } else {
+      filtered.forEach(function(p){ listEl.appendChild(presetCardEl(p, false)); });
+    }
+  }
+  if (presetListInlineEl){
+    presetListInlineEl.innerHTML = '';
+    if (!all.length){
+      var e2 = document.createElement('div'); e2.className = 'preset-empty';
+      e2.textContent = "저장한 프리셋이 없어요. '＋ 저장'으로 지금 설정을 저장해 보세요.";
+      presetListInlineEl.appendChild(e2);
+    } else {
+      all.forEach(function(p){ presetListInlineEl.appendChild(presetCardEl(p, true)); });
+    }
+  }
+}
+function onPresetListClick(e){
+  var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!btn) return;
+  var item = btn.closest('.preset-item'); if (!item) return;
+  var id = item.dataset.id;
+  var act = btn.dataset.act;
+  var p = null;
+  for (var i = 0; i < library.presets.length; i++) if (library.presets[i].id === id) p = library.presets[i];
+  if (!p) return;
+  if (act === 'load'){
+    applyPreset(p);
+    if (openSheetName) closeSheet(openSheetName);
+    toast('"' + p.title + '" 프리셋을 불러왔어요');
+  } else if (act === 'edit'){
+    startEditPreset(p);
+  } else if (act === 'delete'){
+    askDeletePreset(id);
+  }
+}
+function startEditPreset(p){
+  editingPresetId = p.id;
+  var titleEl = $('#presetTitle'), memoEl = $('#presetMemo');
+  titleEl.value = p.title;
+  memoEl.value = p.memo || '';
+  $('#presetEditBanner').hidden = false;
+  $('#presetEditName').textContent = p.title;
+  $('#btnPresetSave').textContent = '수정 저장';
+  var sheet = $('#presetsSheet .sheet'); if (sheet) sheet.scrollTop = 0;
+  titleEl.focus();
+}
+function cancelEditPreset(){
+  editingPresetId = null;
+  var b = $('#presetEditBanner'); if (b) b.hidden = true;
+  var titleEl = $('#presetTitle'), memoEl = $('#presetMemo');
+  if (titleEl) titleEl.value = '';
+  if (memoEl) memoEl.value = '';
+  var btn = $('#btnPresetSave'); if (btn) btn.textContent = '현재 설정 저장';
+}
+function savePresetFromForm(){
+  var titleEl = $('#presetTitle'), memoEl = $('#presetMemo');
+  var title = (titleEl.value || '').trim();
+  if (!title){ toast('곡 제목 / 연습 이름을 입력해 주세요'); titleEl.focus(); return; }
+  var memo = (memoEl.value || '').trim();
+  var now = Date.now();
+  if (editingPresetId){
+    var ex = null;
+    for (var i = 0; i < library.presets.length; i++) if (library.presets[i].id === editingPresetId) ex = library.presets[i];
+    if (ex){
+      ex.title = title.slice(0, 60);
+      ex.memo = memo.slice(0, 120);
+      ex.updatedAt = now;
+      toast('프리셋을 수정했어요');
+    }
+    cancelEditPreset();
+  } else {
+    var cfg = captureConfig();
+    var p = normalizePreset({
+      id: uid(), title: title, memo: memo, createdAt: now, updatedAt: now,
+      bpm: cfg.bpm, numerator: cfg.numerator, denominator: cfg.denominator,
+      subdivision: cfg.subdivision, strengths: cfg.strengths, sound: cfg.sound, volume: cfg.volume,
+      speed: cfg.speed, gap: cfg.gap, timer: cfg.timer
+    });
+    library.presets.unshift(p);
+    titleEl.value = '';
+    memoEl.value = '';
+    toast('"' + p.title + '" 프리셋을 저장했어요');
+  }
+  saveLibrary();
+  renderPresetList();
+}
+function askDeletePreset(id){
+  var p = null;
+  for (var i = 0; i < library.presets.length; i++) if (library.presets[i].id === id) p = library.presets[i];
+  if (!p) return;
+  showConfirm('프리셋 삭제', '"' + p.title + '" 프리셋을 삭제할까요?', '삭제', function(){
+    library.presets = library.presets.filter(function(x){ return x.id !== id; });
+    if (editingPresetId === id) cancelEditPreset();
+    saveLibrary();
+    renderPresetList();
+    toast('프리셋을 삭제했어요');
+  });
+}
+function removePreset(id){
+  library.presets = library.presets.filter(function(x){ return x.id !== id; });
+  if (editingPresetId === id) cancelEditPreset();
+  saveLibrary();
+  renderPresetList();
+}
+
+/* ============================================================
+   시트 · 확인 모달 · 토스트
+   ============================================================ */
+function openSheet(name){
+  closeAllSheets();
+  var el = document.getElementById(name + 'Sheet');
+  if (!el) return;
+  if (name === 'presets') renderPresetList();
+  if (name === 'automator') updateTrainerUi();
+  if (name === 'tracker'){ updateTimerUi(); updateTrackerSheetUi(); }
+  if (name === 'sound') updateSoundUi();
+  if (name === 'meter') updateMeterUi();
+  if (name === 'subdiv') updateSubdivUi();
+  el.classList.add('open');
+  el.setAttribute('aria-hidden', 'false');
+  openSheetName = name;
+}
+function closeSheet(name){
+  var el = document.getElementById((name || openSheetName) + 'Sheet');
+  if (el){
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  openSheetName = null;
+}
+function closeAllSheets(){
+  $$('.sheet-wrap.open').forEach(function(w){
+    w.classList.remove('open');
+    w.setAttribute('aria-hidden', 'true');
+  });
+  openSheetName = null;
+}
+function showConfirm(title, msg, okLabel, cb){
+  $('#confirmTitle').textContent = title;
+  $('#confirmMsg').textContent = msg;
+  $('#confirmOk').textContent = okLabel || '확인';
+  confirmCb = cb;
+  var w = $('#confirmWrap');
+  w.classList.add('open');
+  w.setAttribute('aria-hidden', 'false');
+}
+function closeConfirm(){
+  var w = $('#confirmWrap');
+  if (w){ w.classList.remove('open'); w.setAttribute('aria-hidden', 'true'); }
+  confirmCb = null;
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $('#toast'); if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2300);
+}
+
+/* ============================================================
+   전체 UI 갱신
+   ============================================================ */
+function updateAllUi(){
+  updateBpmUi();
+  updateMeterUi();
+  updateSubdivUi();
+  updateSoundUi();
+  updateVolumeUi();
+  updateThemeUi();
+  updateTrainerUi();
+  updateTimerUi();
+  updateAutomatorCell();
+  updateTrackerDisplay();
+  updatePlayUi();
+}
+
+/* ============================================================
+   이벤트 바인딩
+   ============================================================ */
+function bindNumInput(el, getter, setter, lo, hi){
+  if (!el) return;
+  function apply(){
+    var raw = (el.value || '').trim();
+    var n = Number(raw);
+    if (raw === '' || !isFinite(n)){ el.value = String(getter()); return; }
+    setter(clampInt(n, lo, hi));
+    el.value = String(getter());
+  }
+  el.addEventListener('change', apply);
+  el.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } });
+}
+function bindEvents(){
+  /* 상단 바 */
+  $('#btnSound').addEventListener('click', function(){ openSheet('sound'); });
+  $('#btnPresets').addEventListener('click', function(){ openSheet('presets'); });
+  $('#btnSettings').addEventListener('click', function(){ openSheet('settings'); });
+  $('#btnSideManage').addEventListener('click', function(){ openSheet('presets'); });
+  $('#btnSideSave').addEventListener('click', function(){ openSheet('presets'); setTimeout(function(){ var t = $('#presetTitle'); if (t) t.focus(); }, 60); });
+
+  /* 상태 바 */
+  automatorCellEl.addEventListener('click', function(){ openSheet('automator'); });
+  trackerCellEl.addEventListener('click', function(){ openSheet('tracker'); });
+  btnResetEl.addEventListener('click', resetSession);
+
+  /* BPM */
+  $('#btnBpmDown').addEventListener('click', function(){ nudgeBpm(-1); });
+  $('#btnBpmUp').addEventListener('click', function(){ nudgeBpm(1); });
+  $$('.fine-btn').forEach(function(b){
+    b.addEventListener('click', function(){ nudgeBpm(Number(b.dataset.delta)); });
+  });
+  bpmInputEl.addEventListener('change', applyBpmFromInput);
+  bpmInputEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); bpmInputEl.blur(); } });
+  bpmSliderEl.addEventListener('input', function(){ setBpm(Number(bpmSliderEl.value)); });
+  btnTapEl.addEventListener('click', function(){ tapAt(); pulseTap(); });
+
+  /* 하단 바 */
+  btnPlayEl.addEventListener('click', togglePlayback);
+  btnMeterEl.addEventListener('click', function(){ openSheet('meter'); });
+  btnSubdivEl.addEventListener('click', function(){ openSheet('subdiv'); });
+
+  /* 시트 닫기 공통 */
+  $$('.sheet-wrap').forEach(function(wrap){
+    wrap.addEventListener('click', function(e){
+      if (e.target === wrap) closeSheet(wrap.dataset.sheet);
+    });
+  });
+  $$('[data-close]').forEach(function(b){
+    b.addEventListener('click', function(){ if (openSheetName) closeSheet(openSheetName); });
+  });
+
+  /* 소리 · 볼륨 */
+  volumeSliderEl.addEventListener('input', function(){ setVolume(Number(volumeSliderEl.value)); });
+  volumeSliderEl.addEventListener('change', function(){ if (state.volume > 0) previewSound(); });
+  $('#btnSoundTest').addEventListener('click', previewSound);
+
+  /* 설정 · 테마 */
+  $$('[data-theme-choice]').forEach(function(b){
+    b.addEventListener('click', function(){ setTheme(b.dataset.themeChoice); });
+  });
+
+  /* AUTOMATOR */
+  speedToggleEl.addEventListener('click', function(){
+    state.speed.on = !state.speed.on;
+    if (state.speed.on) runtime.barsSinceStep = 0;
+    updateTrainerUi(); saveSettings();
+  });
+  gapToggleEl.addEventListener('click', function(){
+    state.gap.on = !state.gap.on;
+    if (!state.gap.on){ runtime.gapPos = 0; runtime.mutedBar = false; runtime.gapOffIndex = 0; }
+    updateTrainerUi(); saveSettings();
+  });
+  bindNumInput(speedEveryEl, function(){ return state.speed.every; }, function(v){ if (v != null){ state.speed.every = v; saveSettings(); updateTrainerUi(); } }, 1, 64);
+  bindNumInput(speedAddEl, function(){ return state.speed.add; }, function(v){ if (v != null){ state.speed.add = v; saveSettings(); updateTrainerUi(); } }, 1, 50);
+  bindNumInput(speedTargetEl, function(){ return state.speed.target; }, function(v){ if (v != null){ state.speed.target = v; saveSettings(); updateTrainerUi(); } }, BPM_MIN, BPM_MAX);
+  $$('#automatorSheet [data-reach]').forEach(function(b){
+    b.addEventListener('click', function(){ state.speed.onReach = b.dataset.reach === 'stop' ? 'stop' : 'hold'; updateTrainerUi(); saveSettings(); });
+  });
+  bindNumInput(gapOnEl, function(){ return state.gap.onBars; }, function(v){ if (v != null){ state.gap.onBars = v; saveSettings(); updateTrainerUi(); } }, 1, 16);
+  bindNumInput(gapOffEl, function(){ return state.gap.offBars; }, function(v){ if (v != null){ state.gap.offBars = v; saveSettings(); updateTrainerUi(); } }, 1, 16);
+
+  /* TRACKER */
+  $$('#trackerSheet [data-timer-mode]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var m = b.dataset.timerMode;
+      if (m === 'off'){ state.timer.on = false; }
+      else { state.timer.on = true; state.timer.mode = m; }
+      restartTimerIfPlaying();
+      updateTimerUi(); saveSettings();
+    });
+  });
+  bindNumInput(timerMinutesEl, function(){ return state.timer.minutes; }, function(v){ if (v != null){ state.timer.minutes = v; state.timer.on = true; state.timer.mode = 'minutes'; restartTimerIfPlaying(); saveSettings(); updateTimerUi(); } }, 1, 180);
+  bindNumInput(timerBarsEl, function(){ return state.timer.bars; }, function(v){ if (v != null){ state.timer.bars = v; state.timer.on = true; state.timer.mode = 'bars'; restartTimerIfPlaying(); saveSettings(); updateTimerUi(); } }, 1, 999);
+  $('#btnTrackerReset').addEventListener('click', resetSession);
+
+  /* 박자 */
+  $$('#meterGrid .meter-opt').forEach(function(b){
+    b.addEventListener('click', function(){
+      var parts = b.dataset.meter.split('/');
+      setMeter(Number(parts[0]), Number(parts[1]));
+      closeSheet('meter');
+    });
+  });
+  $('#btnMeterApply').addEventListener('click', function(){
+    var n = clampOr(meterNumEl.value, 1, 16, state.numerator);
+    var d = Number(meterDenEl.value);
+    setMeter(n, d);
+    closeSheet('meter');
+    toast('박자를 ' + state.numerator + '/' + state.denominator + '로 바꿨어요');
+  });
+
+  /* 세분화 */
+  $$('#subdivGrid .subdiv-opt').forEach(function(b){
+    b.addEventListener('click', function(){
+      setSubdivision(b.dataset.subdiv);
+      closeSheet('subdiv');
+    });
+  });
+
+  /* 프리셋 */
+  $('#btnPresetSave').addEventListener('click', savePresetFromForm);
+  $('#btnPresetEditCancel').addEventListener('click', cancelEditPreset);
+  $('#presetSearch').addEventListener('input', renderPresetList);
+  ['#presetTitle', '#presetMemo'].forEach(function(sel){
+    $(sel).addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); savePresetFromForm(); } });
+  });
+  $('#presetList').addEventListener('click', onPresetListClick);
+  if (presetListInlineEl) presetListInlineEl.addEventListener('click', onPresetListClick);
+
+  /* 확인 모달 */
+  $('#confirmCancel').addEventListener('click', closeConfirm);
+  $('#confirmOk').addEventListener('click', function(){
+    var cb = confirmCb;
+    closeConfirm();
+    if (cb) cb();
+  });
+  $('#confirmWrap').addEventListener('click', function(e){ if (e.target === $('#confirmWrap')) closeConfirm(); });
+
+  /* 키보드 단축키 */
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){
+      if ($('#confirmWrap').classList.contains('open')){ closeConfirm(); e.preventDefault(); return; }
+      if (openSheetName){ closeSheet(openSheetName); e.preventDefault(); return; }
+      if (document.activeElement === bpmInputEl) bpmInputEl.blur();
+      return;
+    }
+    var t = e.target;
+    var typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+    if (typing) return;
+    if (openSheetName || $('#confirmWrap').classList.contains('open')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space' || e.key === ' '){
+      if (t && t.tagName === 'BUTTON') return;   /* 버튼에 포커스가 있으면 기본 클릭 동작에 맡김 */
+      e.preventDefault();
+      togglePlayback();
+    } else if (e.key === 'ArrowUp'){
+      e.preventDefault();
+      nudgeBpm(e.shiftKey ? 5 : 1);
+    } else if (e.key === 'ArrowDown'){
+      e.preventDefault();
+      nudgeBpm(e.shiftKey ? -5 : -1);
+    } else if (e.key === 't' || e.key === 'T'){
+      e.preventDefault();
+      tapAt();
+      pulseTap();
+    }
+  });
+
+  /* 탭 전환 · 포커스 복귀 */
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) return;
+    if (runtime.playing){
+      acquireWakeLock();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+    }
+  });
+  window.addEventListener('focus', function(){
+    if (runtime.playing){
+      acquireWakeLock();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+    }
+  });
+  window.addEventListener('pagehide', function(){ releaseWakeLock(); });
+  window.addEventListener('beforeunload', function(){ releaseWakeLock(); });
+}
+
+/* ============================================================
+   PWA 설치 버튼 · 서비스 워커 · 테마 초기값
+   ============================================================ */
+var deferredInstallPrompt = null;
+function initInstall(){
+  var btn = $('#btnInstall');
+  if (!btn) return;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener('click', function(){
+    if (!deferredInstallPrompt) return;
+    var p = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      p.prompt();
+      if (p.userChoice && typeof p.userChoice.then === 'function'){
+        p.userChoice.then(function(){ btn.hidden = true; }, function(){ btn.hidden = true; });
+      } else {
+        btn.hidden = true;
+      }
+    } catch (e) { btn.hidden = true; }
+  });
+  window.addEventListener('appinstalled', function(){
+    deferredInstallPrompt = null;
+    btn.hidden = true;
+  });
+}
+function initSw(){
+  if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+}
+
+/* ============================================================
+   초기화
+   ============================================================ */
+function init(){
+  loadSettings();
+  document.documentElement.setAttribute('data-theme', state.theme);
+
+  stageEl = $('#stage'); beatGridEl = $('#beatGrid'); gapBadgeEl = $('#gapBadge');
+  automatorCellEl = $('#automatorCell'); automatorValueEl = $('#automatorValue');
+  trackerCellEl = $('#trackerCell'); trackerValueEl = $('#trackerValue');
+  btnResetEl = $('#btnReset');
+  bpmInputEl = $('#bpmInput'); bpmSliderEl = $('#bpmSlider'); tempoMarkEl = $('#tempoMark');
+  btnTapEl = $('#btnTap'); btnPlayEl = $('#btnPlay'); btnMeterEl = $('#btnMeter'); btnSubdivEl = $('#btnSubdiv');
+  soundOptionsEl = $('#soundOptions'); volumeSliderEl = $('#volumeSlider'); volumeValueEl = $('#volumeValue');
+  speedToggleEl = $('#speedToggle'); speedEveryEl = $('#speedEvery'); speedAddEl = $('#speedAdd'); speedTargetEl = $('#speedTarget');
+  gapToggleEl = $('#gapToggle'); gapOnEl = $('#gapOn'); gapOffEl = $('#gapOff');
+  trackerBarEl = $('#trackerBar'); trackerStatusEl = $('#trackerStatus');
+  timerMinutesRowEl = $('#timerMinutesRow'); timerBarsRowEl = $('#timerBarsRow');
+  timerMinutesEl = $('#timerMinutes'); timerBarsEl = $('#timerBars');
+  meterNumEl = $('#meterNum'); meterDenEl = $('#meterDen');
+  presetListInlineEl = $('#presetListInline');
+
+  /* 소리 옵션 버튼 5종 생성 */
+  soundOptionsEl.innerHTML = '';
+  SOUNDS.forEach(function(s){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sound-opt'; b.dataset.sound = s.id;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    var nm = document.createElement('span'); nm.className = 'so-name'; nm.textContent = s.name;
+    var ds = document.createElement('span'); ds.className = 'so-desc'; ds.textContent = s.desc;
+    b.appendChild(nm); b.appendChild(ds);
+    b.addEventListener('click', function(){ setSound(s.id); previewSound(); });
+    soundOptionsEl.appendChild(b);
+  });
+
+  buildBeats();
+  bindEvents();
+  initInstall();
+  initSw();
+  updateAllUi();
+  renderPresetList();
+  window.__ready = true;
+}
+
+/* ============================================================
+   테스트 훅 (window.Metronome)
+   ============================================================ */
+window.Metronome = {
+  version: '1.0',
+  SCHEDULE_AHEAD: SCHEDULE_AHEAD,
+  LOOKAHEAD_MS: LOOKAHEAD_MS,
+  BPM_MIN: BPM_MIN,
+  BPM_MAX: BPM_MAX,
+  SOUNDS: SOUNDS.map(function(s){ return s.id; }),
+  SUB_ORDER: SUB_ORDER.slice(),
+  getState: function(){
+    var s = copies(sanitizeConfig(state));
+    s.theme = state.theme;
+    s.playing = runtime.playing;
+    s.bar = runtime.barShown;
+    s.activeBeat = runtime.activeBeat;
+    return s;
+  },
+  getBpm: function(){ return state.bpm; },
+  setBpm: setBpm,
+  nudgeBpm: nudgeBpm,
+  tapAt: tapAt,
+  setMeter: setMeter,
+  setSubdivision: setSubdivision,
+  cycleStrength: cycleStrength,
+  setStrength: setStrength,
+  setSound: setSound,
+  setVolume: setVolume,
+  previewSound: previewSound,
+  start: startPlayback,
+  stop: stopPlayback,
+  toggle: togglePlayback,
+  isPlaying: function(){ return runtime.playing; },
+  reset: resetSession,
+  getBar: function(){ return runtime.barShown; },
+  getActiveBeat: function(){ return runtime.activeBeat; },
+  getScheduledLog: function(){ return copies(runtime.scheduledLog); },
+  getAudioState: function(){ return audioCtx ? audioCtx.state : 'none'; },
+  getAudioTime: function(){ return audioCtx ? audioCtx.currentTime : 0; },
+  isWakeLockHeld: function(){ return !!wakeLockSentinel; },
+  tempoMarkFor: tempoMarkFor,
+  openSheet: openSheet,
+  closeSheet: closeSheet,
+  getOpenSheet: function(){ return openSheetName; },
+  confirmOk: function(){ $('#confirmOk').click(); },
+  confirmCancel: function(){ $('#confirmCancel').click(); },
+  presets: {
+    all: function(){ return copies(library.presets); },
+    apply: applyPreset,
+    saveFromForm: savePresetFromForm,
+    remove: removePreset
+  },
+  captureConfig: captureConfig,
+  __test: {
+    fastForwardTimer: function(sec){
+      if (runtime.timerEndAt != null){ runtime.timerEndAt -= Number(sec) * 1000; }
+    }
+  }
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TEMPO 메트로놈">
+  <rect width="512" height="512" fill="#0A0A0A"/>
+  <circle cx="256" cy="258" r="196" fill="none" stroke="#10302f" stroke-width="10"/>
+  <path d="M238 126 Q256 116 274 126 L386 384 Q394 406 370 406 L142 406 Q118 406 126 384 Z" fill="none" stroke="#00F0DF" stroke-width="27" stroke-linejoin="round"/>
+  <line x1="256" y1="382" x2="294" y2="198" stroke="#00F0DF" stroke-width="16" stroke-linecap="round"/>
+  <rect x="266" y="204" width="54" height="38" rx="11" fill="#00F0DF" transform="rotate(13 293 223)"/>
+  <circle cx="256" cy="382" r="16" fill="#00F0DF"/>
+  <circle cx="256" cy="84" r="11" fill="#00F0DF" opacity=".9"/>
+  <circle cx="150" cy="112" r="7" fill="#00F0DF" opacity=".55"/>
+  <circle cx="362" cy="112" r="7" fill="#00F0DF" opacity=".55"/>
+</svg>
