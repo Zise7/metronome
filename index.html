@@ -1167,6 +1167,7 @@ function startPlayback(){
       scheduler();
       if (rafId == null) rafId = requestAnimationFrame(rafLoop);
       acquireWakeLock();
+      startMediaSession();
     };
     if (ctx.state === 'suspended'){
       ctx.resume().then(go, go);
@@ -1192,7 +1193,7 @@ function stopPlayback(opts){
   for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.remove('current');
   updatePlayUi();
   updateTrackerDisplay();
-  releaseWakeLock();
+  stopMediaSession();
   if (opts.auto){
     if (opts.reason === 'timer') toast('타이머가 끝나서 멈췄어요');
     else if (opts.reason === 'speed') toast('목표 BPM에 도달해서 멈췄어요');
@@ -1224,28 +1225,117 @@ function resetSession(){
   toast(wasPlaying ? '정지하고 카운터 · 트레이너를 리셋했어요' : '카운터와 트레이너를 리셋했어요');
 }
 
-/* ---------- 화면 잠금 방지 (Wake Lock) ---------- */
+/* ---------- 화면 잠금 방지 (Wake Lock) — 앱이 보이는 동안 항상 유지 ---------- */
 var wakeLockSentinel = null;
+var wakeLockPending = false;
+function isWakeLockSupported(){
+  if (!('wakeLock' in navigator)) return false;
+  var wl = navigator.wakeLock;
+  return !!wl && typeof wl.request === 'function';
+}
 function acquireWakeLock(){
-  if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
-  if (wakeLockSentinel) return;
+  if (!isWakeLockSupported()) return;
+  if (document.visibilityState !== 'visible') return;
+  if (wakeLockSentinel || wakeLockPending) return;
+  wakeLockPending = true;
   try {
     var p = navigator.wakeLock.request('screen');
     if (p && typeof p.then === 'function'){
       p.then(function(sentinel){
+        wakeLockPending = false;
+        if (document.visibilityState !== 'visible'){
+          try { if (sentinel && typeof sentinel.release === 'function') sentinel.release(); } catch (e) {}
+          return;
+        }
         wakeLockSentinel = sentinel;
-        if (!runtime.playing){ releaseWakeLock(); return; }
         if (sentinel && typeof sentinel.addEventListener === 'function'){
           sentinel.addEventListener('release', function(){ if (wakeLockSentinel === sentinel) wakeLockSentinel = null; });
         }
-      }, function(){ wakeLockSentinel = null; });
+      }, function(){ wakeLockPending = false; wakeLockSentinel = null; });
+    } else {
+      wakeLockPending = false;
     }
-  } catch (e) { wakeLockSentinel = null; }
+  } catch (e) { wakeLockPending = false; wakeLockSentinel = null; }
 }
 function releaseWakeLock(){
   var s = wakeLockSentinel;
   wakeLockSentinel = null;
   if (s && typeof s.release === 'function'){ try { s.release(); } catch (e) {} }
+}
+
+/* ---------- 미디어 세션 (알림창 미디어 컨트롤 · 스와이프로 안 지워지는 재생 알림) ---------- */
+var SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+var mediaBridgeAudio = null;
+var mediaSessionBound = false;
+function hasMediaSession(){
+  return ('mediaSession' in navigator) && !!navigator.mediaSession;
+}
+function initMediaSession(){
+  if (!hasMediaSession() || mediaSessionBound) return;
+  if (typeof navigator.mediaSession.setActionHandler !== 'function') return;
+  mediaSessionBound = true;
+  try {
+    navigator.mediaSession.setActionHandler('play', function(){ startPlayback(); });
+    navigator.mediaSession.setActionHandler('pause', function(){ stopPlayback(); });
+    navigator.mediaSession.setActionHandler('stop', function(){ stopPlayback(); });
+  } catch (e) { mediaSessionBound = false; }
+}
+function updateMediaMetadata(){
+  if (!hasMediaSession()) return;
+  var data = {
+    title: '메트로놈 · ' + state.bpm + ' BPM',
+    artist: 'TEMPO · ' + state.numerator + '/' + state.denominator,
+    album: '오프라인 메트로놈',
+    artwork: [
+      { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }
+    ]
+  };
+  try {
+    var meta = data;
+    if (typeof MediaMetadata === 'function'){
+      try { meta = new MediaMetadata(data); } catch (e) { meta = data; }
+    }
+    navigator.mediaSession.metadata = meta;
+  } catch (e) {}
+}
+function setMediaPlaybackState(st){
+  if (!hasMediaSession()) return;
+  try { navigator.mediaSession.playbackState = st; } catch (e) {}
+}
+function ensureMediaBridgeAudio(){
+  if (mediaBridgeAudio) return mediaBridgeAudio;
+  try {
+    var a = document.createElement('audio');
+    a.id = 'mediaBridgeAudio';
+    a.setAttribute('aria-hidden', 'true');
+    a.setAttribute('playsinline', '');
+    a.loop = true;
+    a.preload = 'auto';
+    a.src = SILENT_WAV_DATA_URI;
+    a.style.display = 'none';
+    (document.body || document.documentElement).appendChild(a);
+    mediaBridgeAudio = a;
+  } catch (e) { mediaBridgeAudio = null; }
+  return mediaBridgeAudio;
+}
+function startMediaSession(){
+  initMediaSession();
+  updateMediaMetadata();
+  setMediaPlaybackState('playing');
+  var a = ensureMediaBridgeAudio();
+  if (a){
+    try {
+      var p = a.play();
+      if (p && typeof p.catch === 'function') p.catch(function(){});
+    } catch (e) {}
+  }
+}
+function stopMediaSession(){
+  setMediaPlaybackState('paused');
+  if (mediaBridgeAudio){
+    try { mediaBridgeAudio.pause(); } catch (e) {}
+  }
 }
 
 /* ============================================================
@@ -1261,6 +1351,7 @@ function updateBpmUi(){
   }
   if (tempoMarkEl) tempoMarkEl.textContent = tempoMarkFor(state.bpm);
   updateAutomatorCell();
+  updateMediaMetadata();
 }
 function setBpm(v){
   var b = clampInt(v, BPM_MIN, BPM_MAX);
@@ -1415,6 +1506,7 @@ function updateMeterUi(){
   });
   if (meterNumEl) meterNumEl.value = String(state.numerator);
   if (meterDenEl) meterDenEl.value = String(state.denominator);
+  updateMediaMetadata();
 }
 function realignPlayingBar(){
   if (!runtime.playing || !audioCtx) return;
@@ -2171,19 +2263,24 @@ function bindEvents(){
     }
   });
 
-  /* 탭 전환 · 포커스 복귀 */
+  /* 탭 전환 · 포커스 복귀 — 보이는 동안 항상 Wake Lock 유지 */
   document.addEventListener('visibilitychange', function(){
-    if (document.hidden) return;
-    if (runtime.playing){
-      acquireWakeLock();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+    if (document.visibilityState !== 'visible'){
+      releaseWakeLock();
+      return;
     }
+    acquireWakeLock();
+    if (runtime.playing && audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
   });
   window.addEventListener('focus', function(){
-    if (runtime.playing){
-      acquireWakeLock();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
-    }
+    if (document.visibilityState === 'visible') acquireWakeLock();
+    if (runtime.playing && audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+  });
+  /* 첫 제스처 재시도 — 로드 직후 요청이 거부·보류됐으면 사용자 제스처에서 다시 획득 */
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function(evt){
+    window.addEventListener(evt, function(){
+      if (!wakeLockSentinel) acquireWakeLock();
+    }, { capture: true, passive: true });
   });
   window.addEventListener('pagehide', function(){ releaseWakeLock(); });
   window.addEventListener('beforeunload', function(){ releaseWakeLock(); });
@@ -2270,6 +2367,9 @@ function init(){
   initSw();
   updateAllUi();
   renderPresetList();
+  initMediaSession();
+  updateMediaMetadata();
+  acquireWakeLock();   /* 페이지 로드 즉시 화면 꺼짐 방지 시도 */
   window.__ready = true;
 }
 
