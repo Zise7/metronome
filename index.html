@@ -1287,6 +1287,22 @@ function initMediaSession(){
     navigator.mediaSession.setActionHandler('pause', function(){ stopPlayback(); });
     navigator.mediaSession.setActionHandler('stop', function(){ stopPlayback(); });
   } catch (e) { mediaSessionBound = false; }
+  /* 탐색(시크) 액션 비활성화 — 알림창 진행 바 조작 차단 (미지원 액션은 조용히 무시) */
+  try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
+  try { navigator.mediaSession.setActionHandler('seekbackward', null); } catch (e) {}
+  try { navigator.mediaSession.setActionHandler('seekforward', null); } catch (e) {}
+}
+/* 알림창 진행 바(00:04 / 00:10) 숨김/고정 — 위치 상태를 duration 0 · playbackRate 0 · position 0으로 고정.
+   Chromium은 playbackRate 0을 TypeError로 거부하므로 그 경우엔 duration 0 · position 0(진행 없음)으로 대체 호출.
+   실패/예외는 조용히 무시한다 (콘솔 에러 0건). */
+function clearOrFreezePositionState(){
+  if (!hasMediaSession()) return;
+  if (typeof navigator.mediaSession.setPositionState !== 'function') return;
+  try {
+    navigator.mediaSession.setPositionState({ duration: 0, playbackRate: 0, position: 0 });
+  } catch (e) {
+    try { navigator.mediaSession.setPositionState({ duration: 0, playbackRate: 1, position: 0 }); } catch (e2) {}
+  }
 }
 function mediaArtworkUrl(path){
   try { return new URL(path, window.location.href).href; } catch (e) { return path; }
@@ -1309,6 +1325,7 @@ function updateMediaMetadata(){
     }
     navigator.mediaSession.metadata = meta;
   } catch (e) {}
+  clearOrFreezePositionState();
 }
 function setMediaPlaybackState(st){
   if (!hasMediaSession()) return;
@@ -1374,6 +1391,7 @@ function startMediaSession(){
   if (!hasMediaSession()) return;
   initMediaSession();
   updateMediaMetadata();
+  clearOrFreezePositionState();
   setMediaPlaybackState('playing');
   var a = ensureMediaBridgeAudio();
   if (!a) return;
