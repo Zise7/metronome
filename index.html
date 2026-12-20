@@ -89,14 +89,16 @@ html[data-theme="dark"]{
 /* ===================== 앱 프레임 (모바일 세로 한 화면) ===================== */
 .app{height:100dvh;width:100%;max-width:540px;margin:0 auto;display:flex;flex-direction:column;background:var(--app-bg);overflow:hidden;position:relative}
 
-/* ---- 상단 바 ---- */
-.topbar{flex:none;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--topbar);border-bottom:3px solid var(--cyan);display:flex;align-items:center;justify-content:center;position:relative;padding-left:6px;padding-right:6px;z-index:5}
-.brand{margin:0;font-size:21px;font-weight:500;letter-spacing:3px;padding-left:3px;color:var(--fg);line-height:1;user-select:none}
-.top-actions{position:absolute;right:4px;top:env(safe-area-inset-top);height:49px;display:flex;align-items:center;gap:0}
+/* ---- 상단 바 (좌: TEMPO · 우: 앱 설치 + 아이콘 3개 — flex 2영역, 절대배치 없음) ---- */
+.topbar{flex:none;height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--topbar);border-bottom:3px solid var(--cyan);display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;padding-left:12px;padding-right:6px;z-index:5;min-width:0}
+.top-left{display:flex;align-items:center;min-width:0;flex:0 1 auto}
+.top-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex:0 1 auto}
+.brand{margin:0;font-size:21px;font-weight:500;letter-spacing:3px;padding-left:3px;color:var(--fg);line-height:1;user-select:none;white-space:nowrap;flex:none}
+.top-actions{position:static;display:flex;align-items:center;justify-content:flex-end;gap:0;flex:none}
 .icon-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--fg);padding:0;flex:none}
 .icon-btn:hover{background:var(--btn-hover)}
 .icon-btn svg{width:22px;height:22px;display:block}
-.install-btn{position:absolute;left:6px;top:calc(env(safe-area-inset-top) + 50%);transform:translateY(-50%);font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--cyan-deep);background:var(--card);color:var(--fg);white-space:nowrap;min-height:30px}
+.install-btn{position:static;transform:none;font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;border:1px solid var(--cyan-deep);background:var(--card);color:var(--fg);white-space:nowrap;min-height:30px;flex:none;line-height:1.2}
 
 /* ---- 메인 ---- */
 .main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -105,20 +107,22 @@ html[data-theme="dark"]{
 /* ---- 비트 불빛 패널 ---- */
 .stage{flex:1;min-height:126px;background:var(--stage);position:relative;display:flex;align-items:center;justify-content:center;padding:18px 14px;overflow:hidden}
 .beat-grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:clamp(6px,3.6vw,26px) clamp(6px,3.6vw,26px);width:100%;max-width:540px;align-items:center;justify-items:center;justify-content:center}
-.beat-btn{aspect-ratio:1/1;width:100%;max-width:62px;border-radius:50%;padding:0;background:var(--cyan);position:relative;transition:transform .1s ease,opacity .12s ease,box-shadow .12s ease,background .12s ease;will-change:transform;touch-action:manipulation}
-.beat-btn[data-strength="accent"]{background:var(--cyan);box-shadow:0 0 0 4px rgba(0,240,223,.24)}
-.beat-btn[data-strength="normal"]{background:var(--cyan);box-shadow:none}
-.beat-btn[data-strength="mute"]{background:transparent;box-shadow:inset 0 0 0 2px #238c85}
+/* 비트 원 — 고정 크기(scale 확대·축소 없음). 강세=앰버+화이트 링+› · 약세=시안 · 무음=점선 고스트 */
+.beat-btn{aspect-ratio:1/1;width:100%;max-width:62px;border-radius:50%;padding:0;background:#00f0df;border:2px solid transparent;position:relative;transition:opacity .12s ease,box-shadow .12s ease,background-color .12s ease,border-color .12s ease,filter .12s ease;touch-action:manipulation}
+.beat-btn[data-strength="accent"]{background:#ffb84d;border-color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92), 0 0 0 3px rgba(255,184,77,.45), 0 0 16px rgba(255,184,77,.4)}
+.beat-btn[data-strength="accent"]::after{content:"›";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,5.2vw,30px);font-weight:900;line-height:1;color:#4a2c00;padding-bottom:2px;pointer-events:none}
+.beat-btn[data-strength="normal"]{background:#00f0df;border-color:transparent;box-shadow:none}
+.beat-btn[data-strength="mute"]{background:transparent;border:2px dashed rgba(0,240,223,.38);box-shadow:none}
 .beat-btn:active{filter:brightness(1.15)}
-.beat-btn.static-pulse{animation:beatPop .18s ease-out}
-@keyframes beatPop{0%{transform:scale(.9)}100%{transform:scale(1)}}
-#stage.playing .beat-btn{opacity:.2;transform:scale(.86);box-shadow:none}
-#stage.playing .beat-btn[data-strength="mute"]{box-shadow:inset 0 0 0 2px #1d6f6a}
-#stage.playing .beat-btn.current{opacity:1;transform:scale(1.18);box-shadow:0 0 26px 4px rgba(0,240,223,.55), 0 0 60px 12px rgba(0,240,223,.22)}
-#stage.playing .beat-btn.current[data-strength="accent"]{transform:scale(1.28);box-shadow:0 0 34px 8px rgba(0,240,223,.8), 0 0 80px 20px rgba(0,240,223,.32)}
-#stage.playing .beat-btn.current[data-strength="normal"]{transform:scale(1.18);box-shadow:0 0 24px 4px rgba(0,240,223,.5)}
-#stage.playing .beat-btn.current[data-strength="mute"]{background:transparent;box-shadow:inset 0 0 0 2px #34d6c8, 0 0 22px 2px rgba(0,240,223,.25);transform:scale(1.1)}
+#stage.playing .beat-btn{opacity:.22;box-shadow:none}
+#stage.playing .beat-btn[data-strength="accent"]{opacity:.62;box-shadow:0 0 0 2px rgba(255,184,77,.45)}
+#stage.playing .beat-btn[data-strength="mute"]{opacity:.45;border-color:rgba(0,240,223,.3)}
+#stage.playing .beat-btn.current{opacity:1}
+#stage.playing .beat-btn.current[data-strength="normal"]{background:#00f0df;border-color:transparent;box-shadow:0 0 22px 4px rgba(0,240,223,.55), 0 0 46px 8px rgba(0,240,223,.22)}
+#stage.playing .beat-btn.current[data-strength="accent"]{background:#ffb84d;border-color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.95), 0 0 28px 7px rgba(255,184,77,.85), 0 0 60px 14px rgba(255,184,77,.35)}
+#stage.playing .beat-btn.current[data-strength="mute"]{background:transparent;border-color:rgba(0,240,223,.85);box-shadow:0 0 18px 2px rgba(0,240,223,.3)}
 #stage.gap-muted .beat-btn.current{opacity:.75}
+#stage.no-anim .beat-btn{transition:none !important;animation:none !important}
 .gap-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--cyan);background:rgba(0,240,223,.1);border:1px solid rgba(0,240,223,.38);padding:5px 12px;border-radius:999px;opacity:0;transition:opacity .15s;white-space:nowrap;pointer-events:none}
 .gap-badge.show{opacity:1}
 
@@ -314,11 +318,11 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
 @media (min-width:900px){
   body{overflow-y:auto;overflow-x:hidden}
   .app{max-width:1200px;height:auto;min-height:100dvh;margin:0 auto;padding:16px 22px 18px;background:transparent;overflow:visible;gap:12px}
-  .topbar{height:54px;border-radius:16px;border-bottom:3px solid var(--cyan);justify-content:flex-start;padding:0 18px;gap:12px}
+  .topbar{height:54px;border-radius:16px;border-bottom:3px solid var(--cyan);padding:0 18px;gap:12px}
   .brand{font-size:23px;letter-spacing:4px}
-  .top-actions{right:12px;height:51px}
+  .top-right{gap:12px}
   .icon-btn{width:40px;height:40px}
-  .install-btn{position:static;transform:none;margin-left:auto;margin-right:52px;min-height:32px}
+  .install-btn{min-height:32px;font-size:12px;padding:6px 12px}
   .main{flex:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"stage stage" "left right";gap:14px 18px;align-items:stretch;overflow:visible}
   .left-col{grid-area:left;display:flex;flex-direction:column;gap:12px;min-width:0}
   .right-col{grid-area:right;display:flex;flex-direction:column;gap:12px;min-width:0;height:0;min-height:100%;overflow:hidden}
@@ -371,9 +375,12 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
 
   <!-- ===== 상단 바 ===== -->
   <header class="topbar">
-    <button id="btnInstall" class="install-btn" type="button" hidden>앱 설치</button>
-    <h1 class="brand" aria-label="TEMPO 메트로놈">TEMPO</h1>
-    <div class="top-actions">
+    <div class="top-left">
+      <h1 class="brand" aria-label="TEMPO 메트로놈">TEMPO</h1>
+    </div>
+    <div class="top-right">
+      <button id="btnInstall" class="install-btn" type="button" hidden>앱 설치</button>
+      <div class="top-actions">
       <button id="btnSound" class="icon-btn" type="button" aria-label="소리 · 볼륨 설정" title="소리 · 볼륨">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       </button>
@@ -383,6 +390,7 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
       <button id="btnSettings" class="icon-btn" type="button" aria-label="설정 · 테마" title="설정 · 테마">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
       </button>
+      </div>
     </div>
   </header>
 
@@ -505,6 +513,10 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
         <button id="themeLight" type="button" data-theme-choice="light" aria-pressed="true">라이트</button>
         <button id="themeDark" type="button" data-theme-choice="dark" aria-pressed="false">다크</button>
       </div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-label">비트 불빛 애니메이션</div><div class="set-sub">재생 중 비트 원 점등 · 글로우 (OFF면 소리만 정밀 재생)</div></div>
+      <button id="animToggle" class="switch" type="button" role="switch" aria-checked="true" aria-label="비트 불빛 애니메이션 ON / OFF" title="비트 불빛 애니메이션 ON / OFF"></button>
     </div>
     <div class="set-row" style="display:block">
       <div class="set-label">키보드 단축키</div>
@@ -723,7 +735,7 @@ function strengthLabel(s){ return s === 'accent' ? '강세' : (s === 'mute' ? '�
 var state = {
   bpm: BPM_DEFAULT, numerator: 4, denominator: 4, subdivision: 'q',
   strengths: defaultStrengths(4), sound: 'woodblock', volume: VOLUME_DEFAULT,
-  theme: 'light',
+  theme: 'light', anim: true,
   speed: { on:false, every:4, add:5, target:120, onReach:'hold' },
   gap: { on:false, onBars:4, offBars:1 },
   timer: { on:false, mode:'minutes', minutes:5, bars:16 }
@@ -744,7 +756,7 @@ var stageEl, beatGridEl, gapBadgeEl, automatorCellEl, automatorValueEl, trackerC
 var bpmInputEl, bpmSliderEl, tempoMarkEl, btnTapEl, btnPlayEl, btnMeterEl, btnSubdivEl, btnResetIcon;
 var soundOptionsEl, volumeSliderEl, volumeValueEl;
 var presetSheetEls = {};
-var speedToggleEl, speedEveryEl, speedAddEl, speedTargetEl, gapToggleEl, gapOnEl, gapOffEl;
+var speedToggleEl, speedEveryEl, speedAddEl, speedTargetEl, gapToggleEl, gapOnEl, gapOffEl, animToggleEl;
 var trackerBarEl, trackerStatusEl, timerMinutesRowEl, timerBarsRowEl, timerMinutesEl, timerBarsEl;
 var meterNumEl, meterDenEl, presetListInlineEl;
 var beatBtns = [];
@@ -776,6 +788,7 @@ function sanitizeConfig(o){
     strengths: strengths,
     sound: SOUNDS.some(function(x){ return x.id === o.sound; }) ? o.sound : 'woodblock',
     volume: clampOr(o.volume, 0, 100, VOLUME_DEFAULT),
+    anim: (o.anim === false) ? false : true,
     speed: {
       on: !!sp.on,
       every: clampOr(sp.every, 1, 64, 4),
@@ -808,6 +821,7 @@ function loadSettings(){
       state.bpm = cfg.bpm; state.numerator = cfg.numerator; state.denominator = cfg.denominator;
       state.subdivision = cfg.subdivision; state.strengths = cfg.strengths;
       state.sound = cfg.sound; state.volume = cfg.volume;
+      state.anim = cfg.anim;
       state.speed = cfg.speed; state.gap = cfg.gap; state.timer = cfg.timer;
       if (o && (o.theme === 'dark' || o.theme === 'light')) state.theme = o.theme;
     }
@@ -1016,10 +1030,12 @@ function finishBar(barEndTime){
 function applyVisualBeat(v){
   runtime.activeBeat = v.beat;
   runtime.barShown = v.bar;
-  for (var i = 0; i < beatBtns.length; i++){
-    beatBtns[i].classList.toggle('current', i === v.beat);
+  if (state.anim){
+    for (var i = 0; i < beatBtns.length; i++){
+      beatBtns[i].classList.toggle('current', i === v.beat);
+    }
+    stageEl.classList.toggle('gap-muted', !!v.muted);
   }
-  stageEl.classList.toggle('gap-muted', !!v.muted);
   if (v.muted){
     var idx = v.gapIdx || 1;
     gapBadgeEl.textContent = '무음 ' + idx + '/' + state.gap.offBars + ' 마디';
@@ -1080,7 +1096,9 @@ function startPlayback(){
         runtime.timerEndAt = ctx.currentTime + Math.max(1, state.timer.minutes) * 60;
       }
       for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.remove('current');
-      stageEl.classList.add('playing');
+      stageEl.classList.toggle('no-anim', !state.anim);
+      if (state.anim) stageEl.classList.add('playing');
+      else stageEl.classList.remove('playing');
       stageEl.classList.remove('gap-muted');
       gapBadgeEl.classList.remove('show');
       updatePlayUi();
@@ -1376,6 +1394,30 @@ function setTheme(t){
   state.theme = t === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', state.theme);
   updateThemeUi();
+  saveSettings();
+}
+
+/* 비트 불빛 애니메이션 ON / OFF (OFF면 재생 중 비트 원의 점등·글로우·transition 전부 비활성) */
+function updateAnimUi(){
+  if (animToggleEl) animToggleEl.setAttribute('aria-checked', state.anim ? 'true' : 'false');
+  if (stageEl) stageEl.classList.toggle('no-anim', !state.anim);
+}
+function applyAnimMode(){
+  if (!stageEl) return;
+  stageEl.classList.toggle('no-anim', !state.anim);
+  if (!runtime.playing) return;
+  if (state.anim){
+    stageEl.classList.add('playing');
+    for (var i = 0; i < beatBtns.length; i++) beatBtns[i].classList.toggle('current', i === runtime.activeBeat);
+  } else {
+    stageEl.classList.remove('playing', 'gap-muted');
+    for (var j = 0; j < beatBtns.length; j++) beatBtns[j].classList.remove('current');
+  }
+}
+function setAnim(on){
+  state.anim = !!on;
+  applyAnimMode();
+  updateAnimUi();
   saveSettings();
 }
 
@@ -1826,6 +1868,7 @@ function updateAllUi(){
   updateSoundUi();
   updateVolumeUi();
   updateThemeUi();
+  updateAnimUi();
   updateTrainerUi();
   updateTimerUi();
   updateAutomatorCell();
@@ -1896,6 +1939,7 @@ function bindEvents(){
   $$('[data-theme-choice]').forEach(function(b){
     b.addEventListener('click', function(){ setTheme(b.dataset.themeChoice); });
   });
+  animToggleEl.addEventListener('click', function(){ setAnim(!state.anim); });
 
   /* AUTOMATOR */
   speedToggleEl.addEventListener('click', function(){
@@ -2076,6 +2120,7 @@ function init(){
   soundOptionsEl = $('#soundOptions'); volumeSliderEl = $('#volumeSlider'); volumeValueEl = $('#volumeValue');
   speedToggleEl = $('#speedToggle'); speedEveryEl = $('#speedEvery'); speedAddEl = $('#speedAdd'); speedTargetEl = $('#speedTarget');
   gapToggleEl = $('#gapToggle'); gapOnEl = $('#gapOn'); gapOffEl = $('#gapOff');
+  animToggleEl = $('#animToggle');
   trackerBarEl = $('#trackerBar'); trackerStatusEl = $('#trackerStatus');
   timerMinutesRowEl = $('#timerMinutesRow'); timerBarsRowEl = $('#timerBarsRow');
   timerMinutesEl = $('#timerMinutes'); timerBarsEl = $('#timerBars');
@@ -2131,6 +2176,7 @@ window.Metronome = {
   setSubdivision: setSubdivision,
   cycleStrength: cycleStrength,
   setStrength: setStrength,
+  setAnim: setAnim,
   setSound: setSound,
   setVolume: setVolume,
   previewSound: previewSound,
