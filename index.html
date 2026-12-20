@@ -214,10 +214,14 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border:2px solid va
 .sound-opt .so-desc{font-size:11px;color:var(--fg-soft)}
 .sound-opt[aria-checked="true"]{border-color:var(--cyan-deep);background:var(--cyan-soft);box-shadow:inset 0 0 0 1px var(--cyan-deep)}
 .sound-opt[aria-checked="true"] .so-name{color:var(--cyan-deep)}
-.vol-row{display:flex;align-items:center;gap:10px;margin:14px 2px 6px}
-.vol-row label{font-size:12px;font-weight:800;color:var(--fg-soft);width:34px;flex:none}
-.vol-row input[type="range"]{flex:1}
-.vol-row span{font-size:13px;font-weight:700;width:44px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.vol-row{display:flex;align-items:flex-start;gap:10px;margin:12px 2px 0}
+.vol-row label{font-size:12px;font-weight:800;color:var(--fg-soft);width:34px;flex:none;padding-top:4px}
+.vol-slider-wrap{flex:1;position:relative;min-width:0;padding-bottom:15px}
+.vol-slider-wrap input[type="range"]{display:block;width:100%}
+.vol-slider-wrap::after{content:"";position:absolute;left:50%;top:5px;width:2px;height:14px;border-radius:1px;background:var(--fg-mute);transform:translateX(-50%);pointer-events:none;opacity:.85}
+.vol-scale-mid{position:absolute;left:50%;top:23px;transform:translateX(-50%);font-size:9.5px;font-weight:700;color:var(--fg-mute);line-height:1;white-space:nowrap;pointer-events:none}
+#volumeValue{font-size:13px;font-weight:700;width:46px;text-align:right;font-variant-numeric:tabular-nums;flex:none;padding-top:4px}
+.vol-boost-note{font-size:11px;color:var(--fg-soft);margin:4px 2px 2px;line-height:1.45;text-align:right}
 
 /* 설정 · 테마 */
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
@@ -309,6 +313,25 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
 .confirm-btns button{font-size:13px;font-weight:700;padding:9px 14px;border-radius:10px;min-height:40px}
 #confirmCancel{background:var(--btn-soft);color:var(--fg)}
 #confirmOk{background:var(--danger);color:#fff}
+
+/* PC 전용 큰 TAP 템포 팝업 */
+.sheet-wrap .tap-modal{max-width:460px;width:100%;padding:14px 24px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.tap-modal .sheet-head{margin-bottom:2px}
+.tap-modal .sheet-head h2{font-size:18px;letter-spacing:.2px}
+.tap-bpm-wrap{padding:8px 0 2px}
+.tap-bpm-line{display:flex;align-items:baseline;justify-content:center;gap:10px;min-height:104px}
+.tap-bpm-value{font-size:88px;line-height:1.05;font-weight:500;letter-spacing:-1px;color:var(--fg);font-variant-numeric:tabular-nums;transition:color .12s}
+.tap-bpm-value.waiting{font-size:28px;font-weight:700;color:var(--fg-soft);letter-spacing:0}
+.tap-bpm-value.live{color:var(--cyan-deep)}
+.tap-bpm-unit{font-size:16px;font-weight:800;letter-spacing:1.8px;color:var(--fg-soft);flex:none}
+.tap-sub{font-size:13px;font-weight:600;color:var(--fg-soft);min-height:20px;margin-top:2px;font-variant-numeric:tabular-nums}
+.tap-pad{width:210px;height:210px;border-radius:50%;margin:18px auto 14px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;letter-spacing:6px;color:#04211f;background:var(--cyan);border:3px solid var(--cyan-deep);box-shadow:0 12px 28px -12px rgba(0,170,156,.6), inset 0 -4px 0 rgba(0,0,0,.08);transition:background-color .09s ease,border-color .09s ease,box-shadow .09s ease,filter .09s ease;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tap-pad:hover{filter:brightness(1.04)}
+.tap-pad.hit{background:#ffffff;border-color:#ffffff;filter:brightness(1.18);box-shadow:0 0 0 10px rgba(0,240,223,.28), 0 0 46px 10px rgba(0,240,223,.6), inset 0 0 0 2px var(--cyan-deep)}
+.tap-hint{font-size:12px;color:var(--fg-soft);line-height:1.5}
+.tap-modal .tap-btns{justify-content:center;margin-top:16px}
+.tap-modal .tap-btns button{min-width:110px}
+@media (max-width:899px){#tapSheet.open{display:none !important}}
 
 /* 토스트 */
 #toast{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);background:var(--toast-bg);color:var(--toast-fg);font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .18s, transform .18s;z-index:99;max-width:calc(100vw - 30px);text-align:center;white-space:pre-line}
@@ -479,9 +502,13 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
     <div class="sound-options" id="soundOptions" role="radiogroup" aria-label="메트로놈 소리"></div>
     <div class="vol-row">
       <label for="volumeSlider">볼륨</label>
-      <input id="volumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="볼륨">
+      <div class="vol-slider-wrap">
+        <input id="volumeSlider" type="range" min="0" max="200" step="1" value="80" aria-label="볼륨 (100% 이상 부스트)">
+        <span class="vol-scale-mid" aria-hidden="true">100%</span>
+      </div>
       <span id="volumeValue">80%</span>
     </div>
+    <div class="vol-boost-note">100% 이상 부스트 · 리미터가 찌그러짐 없이 지켜요</div>
     <div class="sheet-btns"><button id="btnSoundTest" class="ghost-btn" type="button">미리 듣기</button><button class="primary-btn" type="button" data-close>완료</button></div>
   </div>
 </div>
@@ -660,6 +687,24 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
   </div>
 </div>
 
+<!-- ===== PC 전용 큰 TAP 템포 팝업 ===== -->
+<div id="tapSheet" class="sheet-wrap" data-sheet="tap" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tapSheetTitle">
+  <div class="sheet tap-modal">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="tapSheetTitle">탭 템포 (TAP)</h2><button class="sheet-close" type="button" data-close aria-label="닫기">✕</button></div>
+    <div class="tap-bpm-wrap">
+      <div class="tap-bpm-line"><span id="tapBpmValue" class="tap-bpm-value waiting">탭해 주세요</span><span id="tapBpmUnit" class="tap-bpm-unit" hidden>BPM</span></div>
+      <div class="tap-sub" id="tapSubInfo">탭 0회 · 평균 간격 — ms</div>
+    </div>
+    <button id="tapPad" class="tap-pad" type="button" aria-label="TAP 패드 — 누르거나 Space · T 키로 탭">TAP</button>
+    <div class="tap-hint"><kbd>Space</kbd> · <kbd>T</kbd> 키로도 탭할 수 있어요</div>
+    <div class="sheet-btns tap-btns">
+      <button id="btnTapReset" class="ghost-btn" type="button">초기화</button>
+      <button class="primary-btn" type="button" data-close>완료</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -678,7 +723,7 @@ var THEME_KEY = 'metronome:theme';
 
 var SCHEDULE_AHEAD = 0.1;     /* 초 — 다음 박을 미리 예약하는 창 */
 var LOOKAHEAD_MS = 25;        /* ms — 스케줄러 깨우는 주기 */
-var BPM_MIN = 30, BPM_MAX = 300, BPM_DEFAULT = 90, VOLUME_DEFAULT = 80;
+var BPM_MIN = 30, BPM_MAX = 300, BPM_DEFAULT = 90, VOLUME_DEFAULT = 80, VOLUME_MAX = 200, VOLUME_BOOST = 1.25;
 
 var SUB_OFFSETS = { q:[0], e:[0, 0.5], t:[0, 1/3, 2/3], s:[0, 0.25, 0.5, 0.75], sh:[0, 2/3] };
 var SUB_GLYPH = { q:'♩', e:'♫', t:'3', s:'♬', sh:'셔플' };
@@ -759,6 +804,7 @@ var presetSheetEls = {};
 var speedToggleEl, speedEveryEl, speedAddEl, speedTargetEl, gapToggleEl, gapOnEl, gapOffEl, animToggleEl;
 var trackerBarEl, trackerStatusEl, timerMinutesRowEl, timerBarsRowEl, timerMinutesEl, timerBarsEl;
 var meterNumEl, meterDenEl, presetListInlineEl;
+var tapPadEl, tapBpmValueEl, tapBpmUnitEl, tapSubInfoEl, btnTapResetEl, tapHitTimer = null;
 var beatBtns = [];
 var lastTrackerText = '', lastAutomatorText = '';
 var openSheetName = null;
@@ -787,7 +833,7 @@ function sanitizeConfig(o){
     subdivision: SUB_ORDER.indexOf(o.subdivision) >= 0 ? o.subdivision : 'q',
     strengths: strengths,
     sound: SOUNDS.some(function(x){ return x.id === o.sound; }) ? o.sound : 'woodblock',
-    volume: clampOr(o.volume, 0, 100, VOLUME_DEFAULT),
+    volume: clampOr(o.volume, 0, VOLUME_MAX, VOLUME_DEFAULT),
     anim: (o.anim === false) ? false : true,
     speed: {
       on: !!sp.on,
@@ -833,9 +879,15 @@ function loadSettings(){
 }
 
 /* ============================================================
-   Web Audio — 합성 사운드 5종 + 마스터 볼륨
+   Web Audio — 합성 사운드 5종 + 마스터 볼륨 (0~200% · 리미터 보호)
    ============================================================ */
-var audioCtx = null, masterGain = null, noiseBuf = null;
+var audioCtx = null, masterGain = null, masterComp = null, noiseBuf = null;
+
+/* 볼륨%(0~200) → 마스터 게인. 100% 이상은 부스트, 소스→masterGain→DynamicsCompressor→출력 */
+function volumeToGain(v){
+  var p = Math.max(0, Math.min(VOLUME_MAX, Number(v) || 0)) / 100;
+  return p * VOLUME_BOOST;
+}
 
 function ensureAudio(){
   return new Promise(function(resolve){
@@ -845,8 +897,15 @@ function ensureAudio(){
         if (!AC){ resolve(null); return; }
         audioCtx = new AC();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = state.volume / 100;
-        masterGain.connect(audioCtx.destination);
+        masterGain.gain.value = volumeToGain(state.volume);
+        masterComp = audioCtx.createDynamicsCompressor();
+        if (masterComp.threshold) masterComp.threshold.value = -2;
+        if (masterComp.knee) masterComp.knee.value = 6;
+        if (masterComp.ratio) masterComp.ratio.value = 6;
+        if (masterComp.attack) masterComp.attack.value = 0.002;
+        if (masterComp.release) masterComp.release.value = 0.08;
+        masterGain.connect(masterComp);
+        masterComp.connect(audioCtx.destination);
       }
       if (audioCtx.state === 'suspended'){
         audioCtx.resume().then(function(){ resolve(audioCtx); }, function(){ resolve(audioCtx); });
@@ -861,7 +920,7 @@ function ensureAudio(){
 }
 function setMasterVolume(){
   if (masterGain && audioCtx){
-    try { masterGain.gain.setValueAtTime(state.volume / 100, audioCtx.currentTime); } catch (e) {}
+    try { masterGain.gain.setValueAtTime(volumeToGain(state.volume), audioCtx.currentTime); } catch (e) {}
   }
 }
 function getNoiseBuf(ctx){
@@ -1219,26 +1278,73 @@ function applyBpmFromInput(){
   setBpm(n);
 }
 var tapTimes = [];
+function tapAverageMs(){
+  if (tapTimes.length < 2) return null;
+  return (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
+}
+function updateTapModalUi(bpm){
+  if (!tapBpmValueEl) return;
+  var n = tapTimes.length;
+  var avg = tapAverageMs();
+  if (n >= 2 && avg != null){
+    var shown = (bpm != null) ? bpm : clampInt(60000 / avg, BPM_MIN, BPM_MAX);
+    tapBpmValueEl.textContent = String(shown);
+    tapBpmValueEl.classList.remove('waiting');
+    tapBpmValueEl.classList.add('live');
+    if (tapBpmUnitEl) tapBpmUnitEl.hidden = false;
+    if (tapSubInfoEl) tapSubInfoEl.textContent = '탭 ' + n + '회 · 평균 간격 ' + Math.round(avg) + ' ms';
+  } else {
+    tapBpmValueEl.textContent = '탭해 주세요';
+    tapBpmValueEl.classList.remove('live');
+    tapBpmValueEl.classList.add('waiting');
+    if (tapBpmUnitEl) tapBpmUnitEl.hidden = true;
+    if (tapSubInfoEl) tapSubInfoEl.textContent = '탭 ' + n + '회 · 평균 간격 — ms';
+  }
+}
 function tapAt(ts){
   ts = (typeof ts === 'number') ? ts : performance.now();
   if (tapTimes.length && ts - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
   tapTimes.push(ts);
   if (tapTimes.length > 6) tapTimes = tapTimes.slice(-6);
+  var out = null;
   if (tapTimes.length >= 2){
     var span = tapTimes[tapTimes.length - 1] - tapTimes[0];
     var avg = span / (tapTimes.length - 1);
     if (avg > 0){
       var bpm = clampInt(60000 / avg, BPM_MIN, BPM_MAX);
-      if (bpm != null){ setBpm(bpm); return bpm; }
+      if (bpm != null){ setBpm(bpm); out = bpm; }
     }
   }
-  return null;
+  updateTapModalUi(out);
+  return out;
 }
 function pulseTap(){
-  if (!btnTapEl) return;
-  btnTapEl.classList.remove('pulse');
-  void btnTapEl.offsetWidth;
-  btnTapEl.classList.add('pulse');
+  if (btnTapEl){
+    btnTapEl.classList.remove('pulse');
+    void btnTapEl.offsetWidth;
+    btnTapEl.classList.add('pulse');
+  }
+  if (tapPadEl){
+    tapPadEl.classList.remove('hit');
+    void tapPadEl.offsetWidth;
+    tapPadEl.classList.add('hit');
+    clearTimeout(tapHitTimer);
+    tapHitTimer = setTimeout(function(){ tapPadEl.classList.remove('hit'); }, 150);
+  }
+}
+function isPcViewport(){
+  if (window.matchMedia) return window.matchMedia('(min-width: 900px)').matches;
+  return window.innerWidth >= 900;
+}
+function resetTapSequence(){
+  tapTimes = [];
+  if (tapPadEl) tapPadEl.classList.remove('hit');
+  updateTapModalUi(null);
+}
+function openTapModal(){
+  resetTapSequence();
+  openSheet('tap');
+  if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
 }
 
 /* ============================================================
@@ -1372,12 +1478,12 @@ function setSound(id){
 function updateVolumeUi(){
   if (volumeSliderEl){
     volumeSliderEl.value = String(state.volume);
-    volumeSliderEl.style.setProperty('--pct', state.volume + '%');
+    volumeSliderEl.style.setProperty('--pct', (state.volume / VOLUME_MAX * 100) + '%');
   }
   if (volumeValueEl) volumeValueEl.textContent = state.volume + '%';
 }
 function setVolume(v){
-  var n = clampInt(v, 0, 100);
+  var n = clampInt(v, 0, VOLUME_MAX);
   if (n == null) return;
   state.volume = n;
   setMasterVolume();
@@ -1816,6 +1922,7 @@ function openSheet(name){
   if (name === 'sound') updateSoundUi();
   if (name === 'meter') updateMeterUi();
   if (name === 'subdiv') updateSubdivUi();
+  if (name === 'tap') updateTapModalUi(null);
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
   openSheetName = name;
@@ -1913,7 +2020,12 @@ function bindEvents(){
   bpmInputEl.addEventListener('change', applyBpmFromInput);
   bpmInputEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); bpmInputEl.blur(); } });
   bpmSliderEl.addEventListener('input', function(){ setBpm(Number(bpmSliderEl.value)); });
-  btnTapEl.addEventListener('click', function(){ tapAt(); pulseTap(); });
+  btnTapEl.addEventListener('click', function(){
+    if (isPcViewport()){ openTapModal(); return; }
+    tapAt(); pulseTap();
+  });
+  if (tapPadEl){ tapPadEl.addEventListener('click', function(e){ if (e && e.detail === 0) return; tapAt(); pulseTap(); }); }
+  if (btnTapResetEl){ btnTapResetEl.addEventListener('click', function(){ resetTapSequence(); }); }
 
   /* 하단 바 */
   btnPlayEl.addEventListener('click', togglePlayback);
@@ -2028,6 +2140,17 @@ function bindEvents(){
     }
     var t = e.target;
     var typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+    /* PC TAP 팝업이 열려 있으면 Space · T 로 탭 (재생/정지로 새지 않음) */
+    if (openSheetName === 'tap'){
+      if (typing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'Space' || e.key === ' ' || e.key === 't' || e.key === 'T'){
+        e.preventDefault();
+        tapAt();
+        pulseTap();
+      }
+      return;
+    }
     if (typing) return;
     if (openSheetName || $('#confirmWrap').classList.contains('open')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2126,6 +2249,7 @@ function init(){
   timerMinutesEl = $('#timerMinutes'); timerBarsEl = $('#timerBars');
   meterNumEl = $('#meterNum'); meterDenEl = $('#meterDen');
   presetListInlineEl = $('#presetListInline');
+  tapPadEl = $('#tapPad'); tapBpmValueEl = $('#tapBpmValue'); tapBpmUnitEl = $('#tapBpmUnit'); tapSubInfoEl = $('#tapSubInfo'); btnTapResetEl = $('#btnTapReset');
 
   /* 소리 옵션 버튼 5종 생성 */
   soundOptionsEl.innerHTML = '';
@@ -2158,6 +2282,24 @@ window.Metronome = {
   LOOKAHEAD_MS: LOOKAHEAD_MS,
   BPM_MIN: BPM_MIN,
   BPM_MAX: BPM_MAX,
+  VOLUME_MAX: VOLUME_MAX,
+  VOLUME_BOOST: VOLUME_BOOST,
+  volumeToGain: volumeToGain,
+  getAudioGraph: function(){
+    return {
+      hasMasterGain: !!masterGain,
+      hasCompressor: !!masterComp,
+      compressorType: masterComp ? (masterComp.constructor && masterComp.constructor.name) : '',
+      gain: masterGain ? masterGain.gain.value : null,
+      volume: state.volume,
+      volumeGainFormula: volumeToGain(state.volume),
+      threshold: masterComp ? masterComp.threshold.value : null,
+      knee: masterComp ? masterComp.knee.value : null,
+      ratio: masterComp ? masterComp.ratio.value : null,
+      attack: masterComp ? masterComp.attack.value : null,
+      release: masterComp ? masterComp.release.value : null
+    };
+  },
   SOUNDS: SOUNDS.map(function(s){ return s.id; }),
   SUB_ORDER: SUB_ORDER.slice(),
   getState: function(){
