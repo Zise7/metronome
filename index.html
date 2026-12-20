@@ -882,8 +882,7 @@ function loadSettings(){
    Web Audio — 합성 사운드 5종 + 마스터 볼륨 (0~200% · 리미터 보호)
    ============================================================ */
 var audioCtx = null, masterGain = null, masterComp = null, noiseBuf = null;
-var mediaStreamDest = null;        /* 실제 Web Audio 출력을 <audio>로 넘기는 MediaStreamDestination */
-var directOutputConnected = true;  /* masterComp → audioCtx.destination 직결 연결 여부 */
+var directOutputConnected = true;  /* masterComp → audioCtx.destination 직결 연결 여부 (항상 true) */
 
 /* 볼륨%(0~200) → 마스터 게인. 100% 이상은 부스트, 소스→masterGain→DynamicsCompressor→출력 */
 function volumeToGain(v){
@@ -909,12 +908,6 @@ function ensureAudio(){
         masterGain.connect(masterComp);
         masterComp.connect(audioCtx.destination);
         directOutputConnected = true;
-        if (typeof audioCtx.createMediaStreamDestination === 'function'){
-          try {
-            mediaStreamDest = audioCtx.createMediaStreamDestination();
-            masterComp.connect(mediaStreamDest);
-          } catch (e) { mediaStreamDest = null; }
-        }
       }
       if (audioCtx.state === 'suspended'){
         audioCtx.resume().then(function(){ resolve(audioCtx); }, function(){ resolve(audioCtx); });
@@ -926,15 +919,6 @@ function ensureAudio(){
       resolve(null);
     }
   });
-}
-/* 직결 출력(masterComp → destination) 연결/해제 — 스트림 <audio> 재생 중엔 끊어 이중 출력(볼륨 2배) 방지 */
-function connectDirectOutput(){
-  if (!audioCtx || !masterComp || directOutputConnected) return;
-  try { masterComp.connect(audioCtx.destination); directOutputConnected = true; } catch (e) {}
-}
-function disconnectDirectOutput(){
-  if (!audioCtx || !masterComp || !directOutputConnected) return;
-  try { masterComp.disconnect(audioCtx.destination); directOutputConnected = false; } catch (e) {}
 }
 function setMasterVolume(){
   if (masterGain && audioCtx){
@@ -1281,11 +1265,16 @@ function releaseWakeLock(){
   if (s && typeof s.release === 'function'){ try { s.release(); } catch (e) {} }
 }
 
-/* ---------- 미디어 세션 (알림창 미디어 컨트롤 · 스와이프로 안 지워지는 재생 알림) ---------- */
+/* ---------- 미디어 세션 (알림창 미디어 컨트롤 · 스와이프로 안 지워지는 재생 알림) ----------
+   Android Chrome PWA 알림창 조건: 유한 길이(>= 5초) + 비무음 미디어.
+   10초 · 8kHz · 16-bit mono PCM · 진폭 ±1 LSB(-90dB, 사람 귀엔 완전 무음) WAV Blob URL을
+   <audio id="mediaBridgeAudio" loop playsinline muted=false volume=1.0>로 조용히 반복 재생해
+   알림창만 유지한다. 실제 소리는 Web Audio(masterComp → audioCtx.destination 직결)가 담당한다. */
 var mediaBridgeAudio = null;
-var mediaBridgeBoundStream = null;
-var mediaBridgePlayToken = 0;
+var mediaBridgeBlobUrl = null;
 var mediaSessionBound = false;
+var KEEP_ALIVE_WAV_SAMPLE_RATE = 8000;
+var KEEP_ALIVE_WAV_SECONDS = 10;
 function hasMediaSession(){
   return ('mediaSession' in navigator) && !!navigator.mediaSession;
 }
@@ -1325,90 +1314,84 @@ function setMediaPlaybackState(st){
   if (!hasMediaSession()) return;
   try { navigator.mediaSession.playbackState = st; } catch (e) {}
 }
+/* 10초 초미세(±1 LSB · 약 -90dB) WAV Blob URL 생성 — 1회 생성 후 재사용
+   8kHz · mono · 16-bit signed PCM · 80,000 샘플 · 표준 RIFF/WAVE 헤더 */
+function createKeepAliveWavBlobUrl(){
+  if (mediaBridgeBlobUrl) return mediaBridgeBlobUrl;
+  try {
+    var sampleRate = KEEP_ALIVE_WAV_SAMPLE_RATE;
+    var numSamples = sampleRate * KEEP_ALIVE_WAV_SECONDS;
+    var bytesPerSample = 2;
+    var dataBytes = numSamples * bytesPerSample;
+    var buf = new ArrayBuffer(44 + dataBytes);
+    var dv = new DataView(buf);
+    var writeStr = function(off, s){ for (var k = 0; k < s.length; k++) dv.setUint8(off + k, s.charCodeAt(k)); };
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);                    /* fmt chunk 크기 */
+    dv.setUint16(20, 1, true);                     /* PCM */
+    dv.setUint16(22, 1, true);                     /* mono */
+    dv.setUint32(24, sampleRate, true);            /* 8000 Hz */
+    dv.setUint32(28, sampleRate * bytesPerSample, true);
+    dv.setUint16(32, bytesPerSample, true);
+    dv.setUint16(34, 16, true);                    /* 16-bit */
+    writeStr(36, 'data');
+    dv.setUint32(40, dataBytes, true);
+    for (var i = 0; i < numSamples; i++){
+      dv.setInt16(44 + i * 2, (i % 2 === 0) ? 1 : -1, true);   /* 진폭 ±1 LSB */
+    }
+    var blob = new Blob([buf], { type: 'audio/wav' });
+    mediaBridgeBlobUrl = URL.createObjectURL(blob);
+  } catch (e) {
+    mediaBridgeBlobUrl = null;
+  }
+  return mediaBridgeBlobUrl;
+}
 function ensureMediaBridgeAudio(){
   if (mediaBridgeAudio) return mediaBridgeAudio;
   try {
+    var blobUrl = createKeepAliveWavBlobUrl();
+    if (!blobUrl) return null;
     var a = document.createElement('audio');
     a.id = 'mediaBridgeAudio';
     a.setAttribute('aria-hidden', 'true');
     a.setAttribute('playsinline', '');
     a.playsInline = true;
+    a.loop = true;
     a.muted = false;
     a.volume = 1.0;
     a.preload = 'auto';
+    a.src = blobUrl;
     a.style.display = 'none';
     (document.body || document.documentElement).appendChild(a);
     mediaBridgeAudio = a;
   } catch (e) { mediaBridgeAudio = null; }
   return mediaBridgeAudio;
 }
-/* 실제 Web Audio 출력 → mediaStreamDest.stream → <audio>.srcObject */
-function connectMediaBridgeStream(){
-  if (!mediaStreamDest || !mediaStreamDest.stream) return null;
-  if (!ensureMediaBridgeAudio()) return null;
-  if (mediaBridgeBoundStream !== mediaStreamDest.stream){
-    try {
-      mediaBridgeAudio.srcObject = mediaStreamDest.stream;
-      mediaBridgeAudio.muted = false;
-      mediaBridgeAudio.volume = 1.0;
-      mediaBridgeAudio.playsInline = true;
-      mediaBridgeBoundStream = mediaStreamDest.stream;
-    } catch (e) { return null; }
-  } else {
-    try {
-      mediaBridgeAudio.muted = false;
-      mediaBridgeAudio.volume = 1.0;
-      mediaBridgeAudio.playsInline = true;
-    } catch (e) {}
-  }
-  return mediaBridgeAudio;
-}
-function fallbackDirectOutput(){
-  /* 스트림 <audio>를 못 쓸 때: masterComp → destination 직결로 자동 fallback (소리 끊김 방지) */
-  connectDirectOutput();
-  if (mediaBridgeAudio){
-    try { mediaBridgeAudio.pause(); } catch (e) {}
-  }
-}
 function startMediaSession(){
+  if (!hasMediaSession()) return;
   initMediaSession();
   updateMediaMetadata();
   setMediaPlaybackState('playing');
-  var a = connectMediaBridgeStream();
-  if (!a){
-    /* MediaStreamDestination 미지원 → 기존 직결 출력 유지 */
-    connectDirectOutput();
-    return;
-  }
-  var token = ++mediaBridgePlayToken;
+  var a = ensureMediaBridgeAudio();
+  if (!a) return;
   try {
     var p = a.play();
     if (p && typeof p.then === 'function'){
-      p.then(function(){
-        if (token !== mediaBridgePlayToken || !runtime.playing) return;
-        /* <audio>가 실제 오디오 스트림을 재생 중 → 직결 출력을 끊어 이중 출력(볼륨 2배) 방지 */
-        disconnectDirectOutput();
-      }, function(){
-        if (token !== mediaBridgePlayToken) return;
-        /* play() 거부 → 직결 출력으로 자동 fallback */
-        fallbackDirectOutput();
+      p.catch(function(){
+        /* 알림 브리지 재생이 거부돼도 실제 소리는 Web Audio 직결 출력이라 영향 없음 */
       });
-    } else {
-      /* 구형 브라우저: play()가 Promise 없이 즉시 재생 시작 */
-      disconnectDirectOutput();
     }
-  } catch (e) {
-    fallbackDirectOutput();
-  }
+  } catch (e) {}
 }
 function stopMediaSession(){
-  mediaBridgePlayToken++;
+  if (!hasMediaSession()) return;
   setMediaPlaybackState('paused');
   if (mediaBridgeAudio){
     try { mediaBridgeAudio.pause(); } catch (e) {}
   }
-  /* 정지 시 직결 출력 복원: 다음 재생 시작 직후 스트림 <audio>가 준비되기 전에도 소리가 바로 나오게 */
-  connectDirectOutput();
 }
 
 /* ============================================================
@@ -2463,8 +2446,8 @@ window.Metronome = {
       hasMasterGain: !!masterGain,
       hasCompressor: !!masterComp,
       compressorType: masterComp ? (masterComp.constructor && masterComp.constructor.name) : '',
-      hasMediaStreamDest: !!mediaStreamDest,
       directConnected: directOutputConnected,
+      hasKeepAliveBlob: !!mediaBridgeBlobUrl,
       gain: masterGain ? masterGain.gain.value : null,
       volume: state.volume,
       volumeGainFormula: volumeToGain(state.volume),
@@ -2509,14 +2492,17 @@ window.Metronome = {
   getMediaBridgeState: function(){
     var a = mediaBridgeAudio;
     return {
-      hasMediaStreamDest: !!mediaStreamDest,
-      hasStream: !!(mediaStreamDest && mediaStreamDest.stream),
-      srcObject: !!(a && a.srcObject),
+      hasBlobUrl: !!mediaBridgeBlobUrl,
+      blobUrl: mediaBridgeBlobUrl || '',
+      src: a ? (a.currentSrc || a.src || '') : '',
       srcAttr: a ? (a.getAttribute('src') || '') : null,
       muted: a ? a.muted : null,
       volume: a ? a.volume : null,
+      loop: a ? !!a.loop : null,
       playsInline: a ? !!a.playsInline : null,
       paused: a ? a.paused : null,
+      readyState: a ? a.readyState : null,
+      duration: a && isFinite(a.duration) ? a.duration : null,
       directConnected: directOutputConnected,
       playbackState: hasMediaSession() ? navigator.mediaSession.playbackState : null
     };
