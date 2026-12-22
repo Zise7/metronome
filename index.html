@@ -13,9 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="메트로놈">
 <title>TEMPO · 메트로놈</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="./mt-icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./mt-icon-192.png">
+<link rel="apple-touch-icon" href="./mt-apple-touch-icon.png">
 <script>try{if(localStorage.getItem('metronome:theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <style>
 /* ===================== 기본 · 테마 변수 ===================== */
@@ -1314,8 +1314,8 @@ function updateMediaMetadata(){
     artist: 'TEMPO · ' + state.numerator + '/' + state.denominator,
     album: '오프라인 메트로놈',
     artwork: [
-      { src: mediaArtworkUrl('icon-192.png'), sizes: '192x192', type: 'image/png' },
-      { src: mediaArtworkUrl('icon-512.png'), sizes: '512x512', type: 'image/png' }
+      { src: mediaArtworkUrl('mt-icon-192.png'), sizes: '192x192', type: 'image/png' },
+      { src: mediaArtworkUrl('mt-icon-512.png'), sizes: '512x512', type: 'image/png' }
     ]
   };
   try {
