@@ -144,7 +144,7 @@ html[data-theme="dark"]{
 /* ---- 메인 BPM 카드 ---- */
 .bpm-card{flex:none;margin:8px 8px 0;background:var(--card);border:1px solid var(--card-edge);border-radius:20px;padding:8px 10px 4px;box-shadow:var(--card-shadow);position:relative;z-index:2}
 .bpm-row{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;align-items:center;gap:2px}
-.step-btn{width:50px;height:50px;border-radius:50%;background:var(--btn-soft);color:var(--fg);font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;touch-action:manipulation}
+.step-btn{width:50px;height:50px;border-radius:50%;background:var(--btn-soft);color:var(--fg);font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 3px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .step-btn:hover{background:var(--line)}
 .step-btn:active{transform:scale(.95)}
 .bpm-center{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0}
@@ -2178,8 +2178,67 @@ function bindEvents(){
   btnResetEl.addEventListener('click', resetSession);
 
   /* BPM */
-  $('#btnBpmDown').addEventListener('click', function(){ nudgeBpm(-1); });
-  $('#btnBpmUp').addEventListener('click', function(){ nudgeBpm(1); });
+  /* 짧은 탭 ±1 · 꾹 누르기(400ms 후 진입) ±10 연속 반복(160ms) */
+  function bindBpmStepButton(btn, dir){
+    var LONG_DELAY = 400, REPEAT_MS = 160;
+    var delayTimer = null, repeatTimer = null, longActive = false, suppressClick = false, suppressTimer = null, activePointer = null;
+    function clearTimers(){
+      if (delayTimer !== null){ clearTimeout(delayTimer); delayTimer = null; }
+      if (repeatTimer !== null){ clearInterval(repeatTimer); repeatTimer = null; }
+    }
+    function endPress(){
+      clearTimers();
+      activePointer = null;
+      if (longActive){
+        longActive = false;
+        suppressClick = true;   /* 꾹 누른 뒤 따라오는 click(±1) 무시 */
+        if (suppressTimer !== null) clearTimeout(suppressTimer);
+        suppressTimer = setTimeout(function(){ suppressClick = false; suppressTimer = null; }, 450);
+      }
+    }
+    btn.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (activePointer !== null) endPress();
+      if (suppressTimer !== null){ clearTimeout(suppressTimer); suppressTimer = null; }
+      suppressClick = false;
+      activePointer = e.pointerId;
+      longActive = false;
+      clearTimers();
+      delayTimer = setTimeout(function(){
+        delayTimer = null;
+        longActive = true;
+        nudgeBpm(dir * 10);
+        repeatTimer = setInterval(function(){ nudgeBpm(dir * 10); }, REPEAT_MS);
+      }, LONG_DELAY);
+    });
+    function onPointerEnd(e){
+      if (e && activePointer !== null && e.pointerId !== undefined && e.pointerId !== activePointer) return;
+      endPress();
+    }
+    btn.addEventListener('pointerup', onPointerEnd);
+    btn.addEventListener('pointercancel', onPointerEnd);
+    btn.addEventListener('pointerleave', onPointerEnd);
+    btn.addEventListener('pointermove', function(e){
+      /* 터치 포인터는 암시적 캡처 때문에 버튼 밖으로 나가도 pointerleave가 오지 않으므로 좌표로 확인 */
+      if (activePointer === null || e.pointerId !== activePointer) return;
+      var r = btn.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onPointerEnd(e);
+    });
+    window.addEventListener('blur', function(){ endPress(); });
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') endPress(); });
+    btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    btn.addEventListener('click', function(e){
+      /* 포인터로 꾹 누른 뒤 따라오는 click(detail>0)만 무시 — 키보드 Enter/Space 클릭(detail 0)은 항상 ±1 */
+      if (suppressClick && e.detail !== 0){
+        suppressClick = false;
+        if (suppressTimer !== null){ clearTimeout(suppressTimer); suppressTimer = null; }
+        return;
+      }
+      nudgeBpm(dir);
+    });
+  }
+  bindBpmStepButton($('#btnBpmDown'), -1);
+  bindBpmStepButton($('#btnBpmUp'), 1);
   $$('.fine-btn').forEach(function(b){
     b.addEventListener('click', function(){ nudgeBpm(Number(b.dataset.delta)); });
   });
