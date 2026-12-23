@@ -1436,6 +1436,14 @@ function setBpm(v){
   return true;
 }
 function nudgeBpm(delta){ setBpm(state.bpm + delta); }
+/* 꾹 누르기 ±10 이동 시 짧은 진동 틱 — 미지원 환경(iOS Safari·PC 등)에서는 조용히 무시 */
+function buzzStep(ms){
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'){
+      navigator.vibrate(ms || 8);
+    }
+  } catch (e) {}
+}
 function applyBpmFromInput(){
   var raw = (bpmInputEl.value || '').trim();
   var n = Number(raw);
@@ -2207,8 +2215,14 @@ function bindEvents(){
       delayTimer = setTimeout(function(){
         delayTimer = null;
         longActive = true;
+        var firstPrev = state.bpm;
         nudgeBpm(dir * 10);
-        repeatTimer = setInterval(function(){ nudgeBpm(dir * 10); }, REPEAT_MS);
+        if (state.bpm !== firstPrev) buzzStep(8);
+        repeatTimer = setInterval(function(){
+          var prev = state.bpm;
+          nudgeBpm(dir * 10);
+          if (state.bpm !== prev) buzzStep(8);
+        }, REPEAT_MS);
       }, LONG_DELAY);
     });
     function onPointerEnd(e){
