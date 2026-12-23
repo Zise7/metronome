@@ -1440,7 +1440,7 @@ function nudgeBpm(delta){ setBpm(state.bpm + delta); }
 function buzzStep(ms){
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'){
-      navigator.vibrate(ms || 20);
+      navigator.vibrate(ms || 30);
     }
   } catch (e) {}
 }
@@ -2217,11 +2217,11 @@ function bindEvents(){
         longActive = true;
         var firstPrev = state.bpm;
         nudgeBpm(dir * 10);
-        if (state.bpm !== firstPrev) buzzStep(20);
+        if (state.bpm !== firstPrev) buzzStep(30);
         repeatTimer = setInterval(function(){
           var prev = state.bpm;
           nudgeBpm(dir * 10);
-          if (state.bpm !== prev) buzzStep(20);
+          if (state.bpm !== prev) buzzStep(30);
         }, REPEAT_MS);
       }, LONG_DELAY);
     });
