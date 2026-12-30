@@ -388,6 +388,14 @@ kbd{font-family:inherit;font-size:11px;font-weight:700;color:var(--fg);backgroun
   #toast{bottom:30px}
 }
 @keyframes popIn{from{transform:scale(.96);opacity:.6}to{transform:none;opacity:1}}
+/* ===== 누르는 요소만 꾹 누르기 글자 드래그 방지 =====
+   버튼·스위치·비트 원·BPM 버튼·박자/세분화 선택 같은 '버튼 형식' 컨트롤에만 적용한다.
+   프리셋 제목·메모, 안내 문구, 입력칸(input·select)은 그대로 선택·복사된다. */
+button,[role="button"],summary,.switch,.beat-btn,.status-cell,.status-reset,.tap-pad,.play-btn,.step-btn,
+.sound-opt,.meter-opt,.subdiv-opt,.pi-btn,.fine-btn,.th-btn,.tap-btn,.icon-btn,.install-btn,.sheet-close,
+.primary-btn,.ghost-btn,.danger-btn{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
 }
@@ -2466,7 +2474,7 @@ function initInstall(){
 function initSw(){
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).catch(function(){});
+      navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).catch(function(){});
     });
   }
 }
