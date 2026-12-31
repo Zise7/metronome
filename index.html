@@ -889,10 +889,26 @@ function loadSettings(){
 /* ============================================================
    Web Audio — 합성 사운드 5종 + 마스터 볼륨 (0~200% · 리미터 보호)
    ============================================================ */
-var audioCtx = null, masterGain = null, masterComp = null, noiseBuf = null;
-var directOutputConnected = true;  /* masterComp → audioCtx.destination 직결 연결 여부 (항상 true) */
+var audioCtx = null, masterGain = null, masterComp = null, masterLimiter = null, noiseBuf = null;
+var directOutputConnected = true;  /* masterLimiter → audioCtx.destination 직결 연결 여부 (항상 true) */
 
-/* 볼륨%(0~200) → 마스터 게인. 100% 이상은 부스트, 소스→masterGain→DynamicsCompressor→출력 */
+/* 소프트 리미터(WaveShaper) — knee(0.92) 이하는 그대로 통과(기본 80% 음색·크기 보존),
+   그 위는 ceiling(0.97) 쪽으로 부드럽게 눌러 최종 출력 |샘플| 이 0.99를 넘지 않게 한다.
+   DynamicsCompressor(어택 구간 피크 누출·부스트 구간 상승) 뒤에 두는 마지막 브릭월 단계. */
+var LIMITER_KNEE = 0.92, LIMITER_CEIL = 0.97, LIMITER_OVERSAMPLE = 'none';
+/* oversample 은 'none' — 2x/4x 리샘플 필터가 고주파(스퀘어·노이즈)에서 커브 천장을 넘겨 1.2까지 튀는 것을 실측으로 확인(오프라인 렌더 1.073~1.242) → 샘플 하나하나 커브 안에 가두는 none 이 브릭월 보장에 맞다 */
+function buildLimiterCurve(){
+  var n = 8193, curve = new Float32Array(n), knee = LIMITER_KNEE, ceil = LIMITER_CEIL;
+  for (var i = 0; i < n; i++){
+    var x = (i / (n - 1)) * 2 - 1, a = Math.abs(x), y;
+    if (a <= knee) y = x;
+    else y = (x < 0 ? -1 : 1) * (knee + (ceil - knee) * Math.tanh((a - knee) / (ceil - knee)));
+    curve[i] = y;
+  }
+  return curve;
+}
+
+/* 볼륨%(0~200) → 마스터 게인. 100% 이상은 부스트, 소스→masterGain→DynamicsCompressor→WaveShaper 리미터→출력 */
 function volumeToGain(v){
   var p = Math.max(0, Math.min(VOLUME_MAX, Number(v) || 0)) / 100;
   return p * VOLUME_BOOST;
@@ -914,7 +930,11 @@ function ensureAudio(){
         if (masterComp.attack) masterComp.attack.value = 0.002;
         if (masterComp.release) masterComp.release.value = 0.08;
         masterGain.connect(masterComp);
-        masterComp.connect(audioCtx.destination);
+        masterLimiter = audioCtx.createWaveShaper();
+        masterLimiter.curve = buildLimiterCurve();
+        masterLimiter.oversample = LIMITER_OVERSAMPLE;
+        masterComp.connect(masterLimiter);
+        masterLimiter.connect(audioCtx.destination);
         directOutputConnected = true;
       }
       if (audioCtx.state === 'suspended'){
@@ -2474,7 +2494,7 @@ function initInstall(){
 function initSw(){
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).catch(function(){});
+      navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).catch(function(){});
     });
   }
 }
@@ -2545,6 +2565,12 @@ window.Metronome = {
       hasMasterGain: !!masterGain,
       hasCompressor: !!masterComp,
       compressorType: masterComp ? (masterComp.constructor && masterComp.constructor.name) : '',
+      hasLimiter: !!masterLimiter,
+      limiterType: masterLimiter ? (masterLimiter.constructor && masterLimiter.constructor.name) : '',
+      limiterKnee: masterLimiter ? LIMITER_KNEE : null,
+      limiterCeiling: masterLimiter ? LIMITER_CEIL : null,
+      limiterOversample: masterLimiter ? masterLimiter.oversample : null,
+      limiterCurveMax: (masterLimiter && masterLimiter.curve) ? Array.prototype.reduce.call(masterLimiter.curve, function(m, v){ return Math.max(m, Math.abs(v)); }, 0) : null,
       directConnected: directOutputConnected,
       hasKeepAliveBlob: !!mediaBridgeBlobUrl,
       gain: masterGain ? masterGain.gain.value : null,
