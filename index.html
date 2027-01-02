@@ -866,6 +866,18 @@ function saveSettings(){
   try { localStorage.setItem(THEME_KEY, state.theme); } catch (e) {}
 }
 
+/* 다른 탭이 저장한 설정을 이 탭 메모리·화면에 반영한다(저장은 하지 않음 — 다시 storage 이벤트를 만들지 않게) */
+function applyExternalSettings(){
+  var prevNum = state.numerator;
+  var prevTheme = state.theme;
+  loadSettings();
+  if (state.theme !== prevTheme) document.documentElement.setAttribute('data-theme', state.theme);
+  if (state.numerator !== prevNum) buildBeats();
+  setMasterVolume();
+  updateAllUi();
+  renderPresetList();
+}
+
 function loadSettings(){
   try {
     var raw = localStorage.getItem(SETTINGS_KEY);
@@ -1885,6 +1897,33 @@ function makeDefaultPresets(){
 
 var library = loadLibrary();
 
+/* 저장된 보관함 JSON 문자열을 읽어 프리셋 배열로 정리한다. 손상으로 같은 id가 두 번 있으면
+   뒤 항목에 고유 id를 다시 매긴다 — 하나를 지울 때 둘 다 지워지는 일이 없게. 읽지 못하면 null */
+function parseLibraryRaw(raw){
+  try {
+    var o = JSON.parse(raw);
+    var arr = (o && Array.isArray(o.presets)) ? o.presets : [];
+    var out = [], seen = {};
+    for (var i = 0; i < arr.length; i++){
+      var p = arr[i];
+      if (p && typeof p.id === 'string' && typeof p.title === 'string'){
+        var np = normalizePreset(p);
+        if (np){
+          if (seen[np.id]){
+            var k = 2, nid = np.id + '_' + k;
+            while (seen[nid]){ k++; nid = np.id + '_' + k; }
+            np.id = nid;
+          }
+          seen[np.id] = true;
+          out.push(np);
+        }
+      }
+    }
+    return { app:'metronome', version:1, presets: out };
+  } catch (e) {
+    return null;
+  }
+}
 function loadLibrary(){
   var raw = null;
   try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
@@ -1893,24 +1932,22 @@ function loadLibrary(){
     try { localStorage.setItem(STORE_KEY, JSON.stringify(def)); } catch (e) {}
     return def;
   }
-  try {
-    var o = JSON.parse(raw);
-    var arr = (o && Array.isArray(o.presets)) ? o.presets : [];
-    var out = [];
-    for (var i = 0; i < arr.length; i++){
-      var p = arr[i];
-      if (p && typeof p.id === 'string' && typeof p.title === 'string'){
-        var np = normalizePreset(p);
-        if (np) out.push(np);
-      }
-    }
-    return { app:'metronome', version:1, presets: out };
-  } catch (e) {
-    return { app:'metronome', version:1, presets: [] };
-  }
+  return parseLibraryRaw(raw) || { app:'metronome', version:1, presets: [] };
+}
+/* 다른 탭이 저장한 최신 보관함을 디스크에서 읽어 온다(없으면 null) */
+function readDiskLibrary(){
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
+  if (raw == null) return null;
+  return parseLibraryRaw(raw);
 }
 function saveLibrary(){
   try { localStorage.setItem(STORE_KEY, JSON.stringify({ app:'metronome', version:1, presets: library.presets })); } catch (e) {}
+}
+/* 다른 탭이 추가한 프리셋을 지우지 않도록, 변경 직전에 디스크의 최신 보관함을 바탕으로 삼는다 */
+function syncLibraryBase(){
+  var disk = readDiskLibrary();
+  if (disk) library = disk;
 }
 function uid(){ return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
 function captureConfig(){
@@ -2066,6 +2103,7 @@ function savePresetFromForm(){
   if (!title){ toast('곡 제목 / 연습 이름을 입력해 주세요'); titleEl.focus(); return; }
   var memo = (memoEl.value || '').trim();
   var now = Date.now();
+  syncLibraryBase();
   if (editingPresetId){
     var ex = null;
     for (var i = 0; i < library.presets.length; i++) if (library.presets[i].id === editingPresetId) ex = library.presets[i];
@@ -2097,18 +2135,22 @@ function askDeletePreset(id){
   for (var i = 0; i < library.presets.length; i++) if (library.presets[i].id === id) p = library.presets[i];
   if (!p) return;
   showConfirm('프리셋 삭제', '"' + p.title + '" 프리셋을 삭제할까요?', '삭제', function(){
-    library.presets = library.presets.filter(function(x){ return x.id !== id; });
-    if (editingPresetId === id) cancelEditPreset();
-    saveLibrary();
-    renderPresetList();
+    deletePresetById(id);
     toast('프리셋을 삭제했어요');
   });
 }
-function removePreset(id){
-  library.presets = library.presets.filter(function(x){ return x.id !== id; });
+/* id가 같은 프리셋 중 첫 번째 하나만 지운다(중복 id가 남아 있어도 전부 사라지지 않게) */
+function deletePresetById(id){
+  syncLibraryBase();
+  for (var i = 0; i < library.presets.length; i++){
+    if (library.presets[i].id === id){ library.presets.splice(i, 1); break; }
+  }
   if (editingPresetId === id) cancelEditPreset();
   saveLibrary();
   renderPresetList();
+}
+function removePreset(id){
+  deletePresetById(id);
 }
 
 /* ============================================================
@@ -2422,6 +2464,7 @@ function bindEvents(){
     if (openSheetName || $('#confirmWrap').classList.contains('open')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' || e.key === ' '){
+      if (e.repeat) return;   /* 키를 꾹 누른 자동반복(keydown repeat)은 무시 — 재생/정지가 깜빡이지 않게 */
       if (t && t.tagName === 'BUTTON') return;   /* 버튼에 포커스가 있으면 기본 클릭 동작에 맡김 */
       e.preventDefault();
       togglePlayback();
@@ -2459,6 +2502,19 @@ function bindEvents(){
   });
   window.addEventListener('pagehide', function(){ releaseWakeLock(); });
   window.addEventListener('beforeunload', function(){ releaseWakeLock(); });
+
+  /* 다중 탭 — 다른 탭에서 설정·보관함을 바꾸면 이 탭도 그 값을 따라간다(마지막 저장이 이김).
+     저장 직전에 디스크의 최신 보관함을 바탕으로 삼아(syncLibraryBase) 다른 탭이 추가한 프리셋을 덮지 않는다. */
+  window.addEventListener('storage', function(e){
+    if (!e) return;
+    if (e.key === SETTINGS_KEY || e.key === THEME_KEY){
+      if (e.key === SETTINGS_KEY && !e.newValue) return;
+      applyExternalSettings();
+    } else if (e.key === STORE_KEY && e.newValue){
+      var parsed = parseLibraryRaw(e.newValue);
+      if (parsed){ library = parsed; renderPresetList(); }
+    }
+  });
 }
 
 /* ============================================================
@@ -2494,7 +2550,7 @@ function initInstall(){
 function initSw(){
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).catch(function(){});
+      navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).catch(function(){});
     });
   }
 }
