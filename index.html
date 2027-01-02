@@ -874,7 +874,12 @@ function applyExternalSettings(){
   if (state.theme !== prevTheme) document.documentElement.setAttribute('data-theme', state.theme);
   if (state.numerator !== prevNum) buildBeats();
   setMasterVolume();
+  /* 입력칸에 타이핑 중이면 그 칸의 글자는 보호 — 다른 설정 값은 최신으로 반영하고 입력 중인 값은 덮지 않는다 */
+  var ae = document.activeElement;
+  var fieldGuard = !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || ''));
+  var keptVal = fieldGuard ? ae.value : null;
   updateAllUi();
+  if (fieldGuard && ae.isConnected && ae.value !== keptVal) ae.value = keptVal;
   renderPresetList();
 }
 
@@ -1458,9 +1463,10 @@ function stopMediaSession(){
 function sliderPct(v, lo, hi){ return Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100)); }
 
 function updateBpmUi(){
-  if (bpmInputEl) bpmInputEl.value = String(state.bpm);
+  /* 입력칸에 포커스가 있으면 입력 중인 글자를 덮지 않는다(다른 탭 설정 변경 시 보호) */
+  if (bpmInputEl && document.activeElement !== bpmInputEl) bpmInputEl.value = String(state.bpm);
   if (bpmSliderEl){
-    bpmSliderEl.value = String(state.bpm);
+    if (document.activeElement !== bpmSliderEl) bpmSliderEl.value = String(state.bpm);
     bpmSliderEl.style.setProperty('--pct', sliderPct(state.bpm, BPM_MIN, BPM_MAX) + '%');
   }
   if (tempoMarkEl) tempoMarkEl.textContent = tempoMarkFor(state.bpm);
@@ -2327,6 +2333,7 @@ function bindEvents(){
     b.addEventListener('click', function(){ nudgeBpm(Number(b.dataset.delta)); });
   });
   bpmInputEl.addEventListener('change', applyBpmFromInput);
+  bpmInputEl.addEventListener('blur', function(){ updateBpmUi(); });   /* 포커스가 빠지면 표시값과 입력칸을 최신 설정으로 맞춘다 */
   bpmInputEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); bpmInputEl.blur(); } });
   bpmSliderEl.addEventListener('input', function(){ setBpm(Number(bpmSliderEl.value)); });
   btnTapEl.addEventListener('click', function(){
@@ -2453,6 +2460,7 @@ function bindEvents(){
     if (openSheetName === 'tap'){
       if (typing) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat) return;   /* 꾹 누른 자동반복(keydown repeat)은 무시 — 탭이 연속으로 쌓여 BPM이 튀지 않게 */
       if (e.code === 'Space' || e.key === ' ' || e.key === 't' || e.key === 'T'){
         e.preventDefault();
         tapAt();
@@ -2550,7 +2558,7 @@ function initInstall(){
 function initSw(){
   if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).catch(function(){});
+      navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).catch(function(){});
     });
   }
 }
